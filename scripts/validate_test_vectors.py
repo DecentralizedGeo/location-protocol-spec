@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Independently check the golden encoding vectors in test-vectors/encoding.json.
+
+This checker does not share code with scripts/generate_test_vectors.py. For
+every vector it verifies that:
+
+  a. the payload validates against json-schema/schema.json (Draft 07);
+  b. decoding ``cbor_hex`` yields exactly the payload;
+  c. re-encoding the payload with deterministic CBOR yields ``cbor_hex``;
+  d. ``base64url`` is the unpadded Base64url of the CBOR bytes;
+  e. ``sha256`` is the SHA-256 of the CBOR bytes (not of the Base64url text);
+  f. ``canonical_json`` is the key-sorted, compact rendering of the payload;
+  g. ids are unique and kebab-case.
+
+It also cross-checks the documentation: the worked example in
+docs/spec-page/implementation/encoding.md must equal the vector
+``geojson-point-worked-example``, and the encoded payload embedded in
+docs/spec-page/implementation/examples.md must equal the vector
+``coordinate-decimal-minimal``.
+
+It also runs a small set of must-reject payloads through the schema, which
+locks in the H3 and geohash patterns: each is a valid control payload with one
+field broken, and the control itself must still validate.
+
+Prints one line per failure (``<vector id>: <what failed>``) and a summary.
+Exits 1 on any failure, or if the file holds no vectors; otherwise 0.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any, Dict, List
+
+import cbor2
+from jsonschema import Draft7Validator
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_VECTORS = REPO_ROOT / "test-vectors" / "encoding.json"
+ENCODING_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "encoding.md"
+EXAMPLES_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "examples.md"
+
+KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+REQUIRED_FIELDS = ("id", "payload", "canonical_json", "cbor_hex", "base64url", "sha256")
+
+# Lone-line patterns in encoding.md's worked example (each in its own code fence).
+DOC_HEX_RE = re.compile(r"^a5[0-9a-f]+$")
+DOC_B64_RE = re.compile(r"^p[A-Za-z0-9_-]{30,}$")
+DOC_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+# Encoded payloads quoted in examples.md.
+EXAMPLES_B64_RE = re.compile(r'"(pGNz[A-Za-z0-9_-]+)"')
+
+
+def b64url_nopad(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def integral_floats(value: Any, path: str = "") -> List[str]:
+    """Paths of floats with an integral value (1.0, -74.0).
+
+    JSON cannot tell 1.0 from 1 across languages, yet CBOR encodes them
+    differently, so vectors must not contain them (an open spec question).
+    """
+    if isinstance(value, float) and value.is_integer():
+        return [path or "<root>"]
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in integral_floats(v, f"{path}/{k}")]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in integral_floats(v, f"{path}[{i}]")]
+    return []
+
+
+CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
+
+# (id, location_type, location, valid control for the same type). The control
+# proves the case is rejected for the intended reason.
+MUST_REJECT = [
+    ("h3-prefix-9", "h3", "9928308280fffff", "8928308280fffff"),
+    ("h3-prefix-a", "h3", "a928308280fffff", "8928308280fffff"),
+    ("h3-prefix-b", "h3", "b928308280fffff", "8928308280fffff"),
+    ("h3-too-short", "h3", "8928308280ffff", "8928308280fffff"),
+    ("h3-too-long", "h3", "8928308280ffffff", "8928308280fffff"),
+    ("h3-uppercase", "h3", "8928308280FFFFF", "8928308280fffff"),
+    ("h3-empty", "h3", "", "8928308280fffff"),
+    ("geohash-14-chars", "geohash", "9q8yyk8ytpxrbb", "9q8yyk8ytpxrb"),
+    ("geohash-empty", "geohash", "", "9q8yyk8ytpxrb"),
+    ("geohash-invalid-char-a", "geohash", "9q8yyk8ytpxa", "9q8yyk8ytpxr"),
+    ("geohash-uppercase", "geohash", "9Q8YYK8YTPXR", "9q8yyk8ytpxr"),
+]
+
+
+def check_must_reject(validator: Draft7Validator) -> List[str]:
+    failures: List[str] = []
+    for case_id, location_type, location, control in MUST_REJECT:
+        base = {"lp_version": "1.0.0", "srs": CRS84, "location_type": location_type}
+        if not validator.is_valid({**base, "location": control}):
+            failures.append(f"must-reject {case_id}: valid control {control!r} no longer validates")
+        if validator.is_valid({**base, "location": location}):
+            failures.append(f"must-reject {case_id}: {location!r} validates but should be rejected")
+    return failures
+
+
+def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
+    """Return a list of failure descriptions for one vector."""
+    missing = [f for f in REQUIRED_FIELDS if f not in vec]
+    if missing:
+        return [f"missing field(s): {', '.join(missing)}"]
+
+    failures: List[str] = []
+    payload = vec["payload"]
+
+    for where in integral_floats(payload):
+        failures.append(f"payload has an integral-valued float at {where} (not allowed in vectors)")
+
+    # (a) schema
+    for err in sorted(validator.iter_errors(payload), key=lambda e: list(e.absolute_path)):
+        loc = "/".join(str(p) for p in err.absolute_path) or "<root>"
+        failures.append(f"payload fails schema at {loc}: {err.message}")
+
+    # (b) decode matches payload, (c) re-encode matches bytes
+    try:
+        cbor_bytes = bytes.fromhex(vec["cbor_hex"])
+    except ValueError:
+        failures.append("cbor_hex is not valid hex")
+        return failures
+    try:
+        if cbor2.loads(cbor_bytes) != payload:
+            failures.append("cbor_hex does not decode to payload")
+    except Exception as exc:  # cbor2 raises several error types on bad input
+        failures.append(f"cbor_hex does not decode: {exc}")
+    if cbor2.dumps(payload, canonical=True) != cbor_bytes:
+        failures.append("deterministic re-encoding of payload differs from cbor_hex")
+
+    # (d) base64url
+    if vec["base64url"] != b64url_nopad(cbor_bytes):
+        failures.append("base64url is not the unpadded Base64url of cbor_hex")
+
+    # (e) hash over CBOR bytes
+    if vec["sha256"] != hashlib.sha256(cbor_bytes).hexdigest():
+        failures.append("sha256 is not the SHA-256 of the CBOR bytes")
+
+    # (f) canonical JSON
+    expected_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    if vec["canonical_json"] != expected_json:
+        failures.append("canonical_json does not match key-sorted compact JSON of payload")
+
+    return failures
+
+
+def check_docs(by_id: Dict[str, Dict[str, Any]]) -> List[str]:
+    """Cross-check the worked examples in the docs against their vectors."""
+    failures: List[str] = []
+
+    # encoding.md worked example
+    wid = "geojson-point-worked-example"
+    vec = by_id.get(wid)
+    if vec is None:
+        failures.append(f"{wid}: vector not found (needed for encoding.md cross-check)")
+    else:
+        lines = [ln.strip() for ln in ENCODING_DOC.read_text(encoding="utf-8").splitlines()]
+        for label, regex, field in (
+            ("CBOR hex", DOC_HEX_RE, "cbor_hex"),
+            ("Base64url", DOC_B64_RE, "base64url"),
+            ("SHA-256", DOC_SHA_RE, "sha256"),
+        ):
+            found = [ln for ln in lines if regex.match(ln)]
+            if len(found) != 1:
+                failures.append(
+                    f"{wid}: expected exactly one {label} line in encoding.md, found {len(found)}"
+                )
+            elif found[0] != vec.get(field):
+                failures.append(f"{wid}: encoding.md {label} differs from vector {field}")
+
+    # examples.md embedded payload
+    eid = "coordinate-decimal-minimal"
+    vec = by_id.get(eid)
+    if vec is None:
+        failures.append(f"{eid}: vector not found (needed for examples.md cross-check)")
+    else:
+        found = EXAMPLES_B64_RE.findall(EXAMPLES_DOC.read_text(encoding="utf-8"))
+        if not found:
+            failures.append(f"{eid}: no encoded payload found in examples.md")
+        for value in found:
+            if value != vec.get("base64url"):
+                failures.append(f"{eid}: examples.md encoded payload differs from vector base64url")
+                break
+
+    return failures
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Check golden encoding test vectors against independent CBOR/Base64url/SHA-256 computations.",
+    )
+    parser.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_VECTORS,
+        help="Vectors file (default: test-vectors/encoding.json).",
+    )
+    parser.add_argument(
+        "--schema",
+        type=Path,
+        default=REPO_ROOT / "json-schema" / "schema.json",
+        help="Canonical payload schema (default: json-schema/schema.json).",
+    )
+    args = parser.parse_args()
+
+    validator = Draft7Validator(json.loads(args.schema.read_text(encoding="utf-8")))
+    data = json.loads(args.path.read_text(encoding="utf-8"))
+    vectors = data.get("vectors", [])
+
+    failures: List[str] = []
+    by_id: Dict[str, Dict[str, Any]] = {}
+    for idx, vec in enumerate(vectors):
+        vid = vec.get("id") if isinstance(vec, dict) else None
+        label = vid if isinstance(vid, str) else f"<vector #{idx}>"
+        if not isinstance(vec, dict):
+            failures.append(f"{label}: vector is not an object")
+            continue
+        if isinstance(vid, str):
+            if vid in by_id:
+                failures.append(f"{label}: duplicate id")
+            else:
+                by_id[vid] = vec
+            if not KEBAB_RE.match(vid):
+                failures.append(f"{label}: id is not kebab-case")
+        else:
+            failures.append(f"{label}: missing or non-string id")
+        failures.extend(f"{label}: {msg}" for msg in check_vector(vec, validator))
+
+    failures.extend(check_docs(by_id))
+    failures.extend(check_must_reject(validator))
+
+    if not vectors:
+        failures.append("<file>: no vectors found")
+
+    for line in failures:
+        print(line)
+    print(f"Checked {len(vectors)} vector(s) and {len(MUST_REJECT)} must-reject case(s); {len(failures)} failure(s).")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
