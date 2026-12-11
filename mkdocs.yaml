@@ -1,9 +1,13 @@
 site_name: The Location Protocol Spec # Your project name
 site_description: A common format for portable, signed records of spatial information — including coordinates, boundaries, imagery, and other geospatial data.
 docs_dir: docs/spec-page
+# Required for the sitemap, which the version selector uses to keep readers on
+# the same page when switching versions. mike builds append /<version>/.
+site_url: https://docs.astral.global/location-protocol/
 
 theme:
   name: material
+  custom_dir: overrides
   logo: https://avatars.githubusercontent.com/u/199006257?s=200&v=4
   palette:
     # - media: "(prefers-color-scheme)"
@@ -49,6 +53,17 @@ extra_css:
   - stylesheets/extra.css
 
 extra:
+  # Version selector. Versions are published with mike (Zensical's fork) into
+  # per-version folders on the gh-pages branch, alongside a versions.json.
+  version:
+    provider: mike
+    # Versions that don't get the "older version" banner. "draft" is the
+    # unreleased build of main.
+    default: [latest, draft]
+    alias: true
+  # Set by mike during a versioned build ("0.2", "draft", ...); empty otherwise.
+  # Used by overrides/main.html to mark the draft build.
+  docs_version: !ENV [MIKE_DOCS_VERSION, ""]
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/DecentralizedGeo/location-protocol-spec
