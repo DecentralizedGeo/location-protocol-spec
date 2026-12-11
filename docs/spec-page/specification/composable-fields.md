@@ -66,7 +66,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Examples**:
   - `"json:inline:eyJ0eXBlIjoib2JqZWN0In0="`
   - `"ipfs:cid:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
-  - `"eas:base:0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a"`
+  - `"eas:base:0xabc123..."`
 
 ### Schema Definitions
 
@@ -96,32 +96,64 @@ The following snippets define the schema for the optional composable fields.
   "attributes_schema": {
     "type": "string",
     "description": "Schema reference using prefix notation (e.g., 'json:inline:', 'ipfs:cid:', 'eas:chain:', 'atproto:lexicon:')."
+  },
+  "stamp_type": {
+    "type": "string",
+    "description": "Identifier for the proof mechanism that produced the stamp.",
+    "minLength": 1
+  },
+  "stamp": {
+    "type": "string",
+    "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
+    "minLength": 1
   }
 }
 ```
 
 ### Proof Extension Framework
 
-The Location Protocol supports custom, verifiable proof mechanisms through the `proof` object, which contains `stamp_types` and `stamps` fields. This allows for domain-specific verification methods beyond the base record signature.
+The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, `stamp_type` and `stamp`. A **stamp** is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the base record signature.
+
+A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them.
+
+The two fields are flat rather than grouped under a parent object. Attestation layers such as EAS have no nested objects, so a group would have to be serialized into one opaque string. That repeats key names in every record and hides the values from indexers. As flat fields, each value stays directly readable.
 
 !!! note
     The proof extension framework is an advanced feature, still in development. The definitions and validation requirements are expected to evolve with community feedback and implementation experience.
 
 ---
 
-#### `proof.stamp_types`
+#### `stamp_type`
 
 - **Type**: `string`
-- **Description**: An identifier for the type of proof stamp being used. This string signals to verifiers which validation logic to apply to the `stamps`. Examples might include `signed_sensor_reading.v1` or `hardware_attestation.tpm.v2`. (Location proof plugin naming conventions have not been established.)
-- **Constraints**: Must be a unique, versioned identifier registered in the extension registry.
+- **Description**: An identifier for the proof mechanism that produced the `stamp`. This string signals to verifiers which validation logic to apply to the `stamp`. Examples might include `proofmode`, `signed_sensor_reading.v1`, or `hardware_attestation.tpm.v2`.
+- **Constraints**:
+  - When `stamp_type` is present, `stamp` MUST also be present.
+  - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
+  - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
 
 ---
 
-#### `proof.stamps`
+#### `stamp`
 
-- **Type**: `string` (typically Base64 encoded)
-- **Description**: The data payload for the specified proof stamp. Its structure and content are defined by the `stamp_types`. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp's rules.
-- **Constraints**: The payload must conform to the schema and validation rules defined by its corresponding `stamp_types`.
+- **Type**: `string`
+- **Description**: The evidence for the location claim, as defined by `stamp_type`. It may hold the stamp data itself (typically Base64 encoded), or a reference to it, such as a Content Identifier (CID) or URI that resolves to the stamp data or proof bundle. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp type's rules.
+- **Constraints**:
+  - When `stamp` is present, `stamp_type` MUST also be present.
+  - The `stamp_type` defines what `stamp` holds: the evidence itself, a reference to it, or either form.
+  - A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.
+  - The value, or the data it references, MUST conform to the schema and validation rules defined by its `stamp_type`.
+  - To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for `media_data`.
+
+---
+
+#### Migrating from `proof`
+
+Earlier versions of this specification grouped these fields under a `proof` object, as `proof.stamp_types` and `proof.stamps`. That object is **deprecated**:
+
+- `proof.stamp_types` maps to `stamp_type`, and `proof.stamps` maps to `stamp`.
+- The schema accepts `proof` until the next MAJOR version. New payloads SHOULD NOT include it.
+- Parsers that find `proof` SHOULD read it as the equivalent flat fields and report a warning. If a payload carries both, the flat fields take precedence.
 
 ### Usage Patterns
 
@@ -157,8 +189,8 @@ This example shows field observation data with an inline JSON schema reference.
 }
 ```
 
-**Complex Payload with Media and Proof**
-This example includes a CID reference to a photo on IPFS and a custom proof payload for a hardware-attested location reading.
+**Complex Payload with Media and Stamp**
+This example includes a CID reference to a photo on IPFS and an embedded stamp for a hardware-attested location reading.
 
 ```json
 {
@@ -171,16 +203,34 @@ This example includes a CID reference to a photo on IPFS and a custom proof payl
   },
   "media_data": "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
   "media_type": "image/jpeg",
-  "proof": {
-    "stamp_types": "trusted_hardware.gps.v1",
-    "stamps": "a1b2c3d4e5f6..."
-  }
+  "stamp_type": "trusted_hardware.gps.v1",
+  "stamp": "a1b2c3d4e5f6..."
+}
+```
+
+**Payload with a Stamp Reference**
+This example points `stamp` at a proof bundle on IPFS instead of embedding the evidence. The bundle's own verifier, selected by `stamp_type`, checks it.
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  "location_type": "geojson-point",
+  "location": {
+    "type": "Point",
+    "coordinates": [-103.771556, 44.967243]
+  },
+  "event_timestamp": 1732552800,
+  "media_data": "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+  "media_type": "image/jpeg",
+  "stamp_type": "proofmode",
+  "stamp": "bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
 }
 ```
 
 ### Extension Registration and Discovery
 
-To ensure interoperability, new composable fields and proof stamps should be proposed and documented through a community-governed process.
+To ensure interoperability, new composable fields and stamp types should be proposed and documented through a community-governed process.
 
 **Proposal Process**
 

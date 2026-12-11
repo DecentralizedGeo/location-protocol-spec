@@ -23,18 +23,41 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates. Default order is longitude, latitude. |
+| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates, always longitude then latitude (see [Axis Order](#axis-order)). |
+| `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
 | `geojson-polygon`         | A GeoJSON Polygon object representing a geographic boundary or area. The first and last positions are equivalent, and they MUST contain identical values; their representation SHOULD also be identical. |
 | `h3`                        | An H3 geospatial index representing a hexagonal cell.                                                                                                |
 | `geohash`                   | A Geohash string representing a geographic bounding box.                                                                                             |
-| `wkt`                       | A Well-Known Text (WKT) representation of a geometric object.                                                                                        |
+| `wkt`                       | A Well-Known Text (WKT) representation of a geometric object, read in the axis order its `srs` defines (see [Axis Order](#axis-order)). |
 | `address`                   | A standard mailing or street address.                                                                                                                |
 | `scaledCoordinates`         | A scaled integer representation of coordinate pairs, representing points, lines, or polygons.                                                        |
 
 !!! note
     All geojson location types must conform to the GeoJSON specification defined in [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946).
+
+`geojson` and the shape-specific types (`geojson-point`, `geojson-line`, `geojson-polygon`) are equally valid. Use a shape-specific type when consumers should be able to filter by shape without reading `location`. Use `geojson` when the shape varies or is decided at runtime. For `geojson`, validators MUST read the geometry's `type` member and validate `location` against that geometry type.
+
+### Axis Order
+
+Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`.
+
+**Types that fix their order.** For `coordinate-decimal+lon-lat` and all geojson location types, the `srs` does not change coordinate order:
+
+- `coordinate-decimal+lon-lat` MUST list longitude, then latitude, in decimal degrees.
+- All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
+- Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
+- If the authority axis order of the declared `srs` differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the `srs`.
+- A `coordinate-decimal` value is always in degrees. If the declared `srs` is projected, it contradicts the type, and parsers SHOULD report a warning.
+
+**`wkt`.** A WKT value carries no axis order of its own, so it is read in the axis order its `srs` defines:
+
+- Under EPSG:4326, in any of its forms: latitude, then longitude.
+- Under CRS84, in any of its forms: longitude, then latitude.
+- Under a projected `srs`: the order its authority defines, for example easting, then northing, for EPSG:3857 and the WGS 84 UTM zones.
+
+A consumer may store or serve coordinates in one fixed order, such as longitude first, after reading them. That reorders the stored result, not how the value is read.
 
 
 ### Usage Examples
@@ -51,6 +74,22 @@ Represents a single geographic point using decimal degrees.
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]
+}
+```
+
+#### `geojson`
+
+Represents any supported GeoJSON geometry. The geometry's `type` member (here, `Point`) determines how `location` is validated.
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  "location_type": "geojson",
+  "location": {
+    "type": "Point",
+    "coordinates": [-103.771556, 44.967243]
+  }
 }
 ```
 

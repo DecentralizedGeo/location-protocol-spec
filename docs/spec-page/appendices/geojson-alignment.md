@@ -21,7 +21,7 @@ Converting an existing GeoJSON `Feature` object into a Location Protocol payload
 
 1. **Start with a GeoJSON Feature**: Begin with a standard GeoJSON `Feature` object, which contains `geometry` and `properties`.
 2. **Initialize Location Protocol Payload**: Create a new Location Protocol payload structure.
-3. **Set `location_type`**: Set the `location_type` field to `"geojson-point"` to indicate the format of the location data.
+3. **Set `location_type`**: Set the `location_type` field to the type matching the geometry (`"geojson-point"`, `"geojson-line"`, or `"geojson-polygon"`), or to `"geojson"` when converting features of mixed or unknown geometry type.
 4. **Assign Geometry**: Copy the entire `geometry` object from the GeoJSON `Feature` into the `location` field of the protocol payload.
 5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into a suitable composable field, such as `metadata`, within the Location Protocol payload.
 6. **Set Spatial Reference System (`srs`)**: Set the `srs` field to `"http://www.opengis.net/def/crs/OGC/1.3/CRS84"`. According to RFC 7946, GeoJSON coordinates are always in the World Geodetic System 1984 (WGS 84), and this URI specifically denotes WGS 84 with longitude, latitude coordinate order.
@@ -75,7 +75,7 @@ graph TD
     A --> C{Extract properties};
     B --> D[LP 'location' field];
     C --> E[LP 'metadata' field];
-    F[Set LP 'location_type' = 'geojson-point'] --> G{Construct Location Protocol Payload};
+    F[Set LP 'location_type' = 'geojson' or 'geojson-point' etc.] --> G{Construct Location Protocol Payload};
     D --> G;
     E --> G;
     H[Set LP 'srs' = 'http://www.opengis.net/def/crs/OGC/1.3/CRS84'] --> G;
@@ -92,7 +92,7 @@ The Location Protocol's features are designed to map clearly onto capabilities d
 | **Composable Fields** (`metadata`, etc.) | Full Support       | N/A          |
 
 - **GeoJSON**: Fully supports encapsulating `geometry` and `properties` objects. The `crs` member was removed from the GeoJSON spec, but the Location Protocol's `srs` field provides explicit support for coordinate system definition.
-- **EPSG**: Fully supported via the `srs` field to define the coordinate reference system for any `location_type`, ensuring unambiguous spatial context.
+- **EPSG**: Supported via the `srs` field, which identifies the coordinate reference system for any `location_type`. For GeoJSON location types the `srs` does not change coordinate order; the `location_type` fixes it (see [Axis Order](../specification/location-types.md#axis-order)).
 
 ### Compatibility and Best Practices
 

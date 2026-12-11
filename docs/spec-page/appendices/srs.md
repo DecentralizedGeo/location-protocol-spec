@@ -75,7 +75,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**The Location Protocol defaults to the `longitude, latitude` order for all coordinate data, in alignment with the GeoJSON specification.** When a different coordinate order is used, it **must** be explicitly declared in the CRS definition.
+**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON and `coordinate-decimal` types fix their own order: longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -128,24 +128,52 @@ function isValidCrsIdentifier(identifier: string): boolean {
 }
 ```
 
-#### Verifying and Enforcing Coordinate Order
+#### Deciding Coordinate Order
+
+GeoJSON and `coordinate-decimal` types fix their own order, so the parser uses that order and reports a warning when the declared `srs` disagrees, without reordering anything. A `wkt` value is read in the order its `srs` defines.
 
 ```typescript
-function enforceLonLatOrder(coordinates: number[], crsIdentifier: string): number[] {
-  // This is a simplified example. A real implementation would need to
-  // parse the CRS definition to determine the correct axis order.
-  const crsWithLatLonOrder = [
-    "http://www.opengis.net/def/crs/EPSG/0/4326",
-    "urn:ogc:def:crs:EPSG::4326"
-    // ... add other CRSs with lat, lon order here
-  ];
+type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
 
-  if (crsWithLatLonOrder.includes(crsIdentifier)) {
-    // Swap the coordinates if the CRS expects lat, lon order.
-    return [coordinates[1], coordinates[0]];
+// The order each type fixes. `wkt` is absent: its order comes from the srs.
+const typeAxisOrder: Record<string, AxisOrder> = {
+  "coordinate-decimal+lon-lat": "x-first",
+  "geojson": "x-first",
+  "geojson-point": "x-first",
+  "geojson-line": "x-first",
+  "geojson-polygon": "x-first"
+};
+
+// This is a simplified example. A real implementation would read the
+// axis order from the CRS definition.
+const srsAxisOrder: Record<string, AxisOrder> = {
+  "http://www.opengis.net/def/crs/OGC/1.3/CRS84": "x-first",
+  "urn:ogc:def:crs:OGC:1.3:CRS84": "x-first",
+  "http://www.opengis.net/def/crs/EPSG/0/4326": "y-first",
+  "urn:ogc:def:crs:EPSG::4326": "y-first",
+  "http://www.opengis.net/def/crs/EPSG/0/3857": "x-first",
+  "urn:ogc:def:crs:EPSG::3857": "x-first"
+};
+
+function decideAxisOrder(locationType: string, srs: string):
+    { order: AxisOrder | undefined; warnings: string[] } {
+  const fixed = typeAxisOrder[locationType];
+  const declared = srsAxisOrder[srs];
+
+  if (fixed === undefined) {
+    // wkt: read in the srs's order. undefined when the srs is not known;
+    // this specification does not define a fallback.
+    return { order: declared, warnings: [] };
   }
 
-  return coordinates;
+  const warnings: string[] = [];
+  if (declared !== undefined && declared !== fixed) {
+    warnings.push(
+      `srs ${srs} is ${declared}, but ${locationType} is ${fixed}. ` +
+      `Coordinates were read in the type's order, not reordered.`
+    );
+  }
+  return { order: fixed, warnings };
 }
 ```
 
