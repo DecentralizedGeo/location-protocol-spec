@@ -1,0 +1,9 @@
+# Production config for the versioned spec site.
+#
+# This branch is written by mike (see .github/workflows/deploy-versioned-docs.yml
+# on main): one folder per minor version, versions.json, and a root index.html
+# that redirects to the default version. Files here are prebuilt, so Netlify
+# publishes them as-is without building anything.
+[build]
+  command = "echo 'Prebuilt by mike; nothing to build'"
+  publish = "."
