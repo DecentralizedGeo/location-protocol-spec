@@ -1,13 +1,13 @@
 ## Protocol Overview
 
-The Location Protocol provides a standardized framework for creating, sharing, and verifying spatial information across diverse digital systems. It is designed to make structured, signed spatial data as easy to exchange as JSON, bridging traditional geospatial practices with the principles of the decentralized web.
+The Location Protocol provides a standardized framework for creating, sharing, and verifying spatial information across diverse digital systems. It is designed to make structured, verifiable spatial data as easy to exchange as JSON, bridging traditional geospatial practices with the principles of the decentralized web.
 
-The protocol's core artifact is the **Location Protocol (LP) Payload**, a self-contained, digitally signed unit of spatial data. Each record functions like a portable and cryptographically verifiable entry in a geospatial database. These records can serve two main purposes:
+The protocol's core artifact is the **Location Protocol (LP) Payload**, a self-contained, portable unit of spatial data that can be digitally signed. Each record functions like an entry in a geospatial database. These records can serve two main purposes:
 
 - **Descriptive Records**: Simply describe a place, boundary, or asset with geographic data.
 - **Claim-based Records**: Make a verifiable assertion, such as "I was at this location at this specific time".
 
-All records are signed to guarantee their integrity and authorship. When necessary, a record can be enhanced with **Location Proofs**—additional cryptographic evidence or sensor data that allows others to assess the accuracy and trustworthiness of a claim. This structure enables both people and automated systems to evaluate what a record asserts, who authored it, whether it has been tampered with, and ultimately, whether it should be believed.
+Signing is optional. A record can be signed to guarantee its integrity and authorship, and signed records can be verified by anyone. Unsigned records are equally valid payloads. When necessary, a record can be enhanced with **Location Proofs**—additional cryptographic evidence or sensor data that allows others to assess the accuracy and trustworthiness of a claim. This structure enables both people and automated systems to evaluate what a record asserts, who authored it, whether it has been tampered with, and ultimately, whether it should be believed.
 
 ### Guiding Principles
 
