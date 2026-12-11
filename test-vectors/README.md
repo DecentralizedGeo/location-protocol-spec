@@ -37,7 +37,7 @@ RFC 8949 section 4.2.1 requires the shortest form: integers use the smallest CBO
 ## Generation and checking
 
 - `scripts/generate_test_vectors.py` writes `encoding.json`; `--check` fails if the committed file differs from what the generator produces.
-- `scripts/validate_test_vectors.py` is an independent checker. It validates each payload against the schema, re-derives CBOR, Base64url, SHA-256 and canonical JSON, checks ids, and cross-checks the worked examples in `encoding.md` and `examples.md` against their vectors.
+- `scripts/validate_test_vectors.py` is an independent checker. It validates each payload against the schema, re-derives CBOR, Base64url, SHA-256 and canonical JSON, checks ids, and cross-checks the worked examples in `encoding.md` and `examples.md` against their vectors. It also runs a short list of must-reject payloads (H3 values with a `9`/`a`/`b` prefix, wrong length or uppercase, and geohashes that are empty, 14 characters, uppercase or contain an invalid letter), so loosening those schema patterns fails CI.
 
 Both run in CI. Locally: `pip install "jsonschema>=4.26,<5" "cbor2>=6.3,<7"`, then run the scripts from the repository root.
 

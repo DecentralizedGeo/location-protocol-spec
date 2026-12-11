@@ -18,6 +18,10 @@ docs/spec-page/implementation/encoding.md must equal the vector
 docs/spec-page/implementation/examples.md must equal the vector
 ``coordinate-decimal-minimal``.
 
+It also runs a small set of must-reject payloads through the schema, which
+locks in the H3 and geohash patterns: each is a valid control payload with one
+field broken, and the control itself must still validate.
+
 Prints one line per failure (``<vector id>: <what failed>``) and a summary.
 Exits 1 on any failure, or if the file holds no vectors; otherwise 0.
 """
@@ -68,6 +72,36 @@ def integral_floats(value: Any, path: str = "") -> List[str]:
     if isinstance(value, list):
         return [p for i, v in enumerate(value) for p in integral_floats(v, f"{path}[{i}]")]
     return []
+
+
+CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
+
+# (id, location_type, location, valid control for the same type). The control
+# proves the case is rejected for the intended reason.
+MUST_REJECT = [
+    ("h3-prefix-9", "h3", "9928308280fffff", "8928308280fffff"),
+    ("h3-prefix-a", "h3", "a928308280fffff", "8928308280fffff"),
+    ("h3-prefix-b", "h3", "b928308280fffff", "8928308280fffff"),
+    ("h3-too-short", "h3", "8928308280ffff", "8928308280fffff"),
+    ("h3-too-long", "h3", "8928308280ffffff", "8928308280fffff"),
+    ("h3-uppercase", "h3", "8928308280FFFFF", "8928308280fffff"),
+    ("h3-empty", "h3", "", "8928308280fffff"),
+    ("geohash-14-chars", "geohash", "9q8yyk8ytpxrbb", "9q8yyk8ytpxrb"),
+    ("geohash-empty", "geohash", "", "9q8yyk8ytpxrb"),
+    ("geohash-invalid-char-a", "geohash", "9q8yyk8ytpxa", "9q8yyk8ytpxr"),
+    ("geohash-uppercase", "geohash", "9Q8YYK8YTPXR", "9q8yyk8ytpxr"),
+]
+
+
+def check_must_reject(validator: Draft7Validator) -> List[str]:
+    failures: List[str] = []
+    for case_id, location_type, location, control in MUST_REJECT:
+        base = {"lp_version": "1.0.0", "srs": CRS84, "location_type": location_type}
+        if not validator.is_valid({**base, "location": control}):
+            failures.append(f"must-reject {case_id}: valid control {control!r} no longer validates")
+        if validator.is_valid({**base, "location": location}):
+            failures.append(f"must-reject {case_id}: {location!r} validates but should be rejected")
+    return failures
 
 
 def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
@@ -201,13 +235,14 @@ def main() -> int:
         failures.extend(f"{label}: {msg}" for msg in check_vector(vec, validator))
 
     failures.extend(check_docs(by_id))
+    failures.extend(check_must_reject(validator))
 
     if not vectors:
         failures.append("<file>: no vectors found")
 
     for line in failures:
         print(line)
-    print(f"Checked {len(vectors)} vector(s); {len(failures)} failure(s).")
+    print(f"Checked {len(vectors)} vector(s) and {len(MUST_REJECT)} must-reject case(s); {len(failures)} failure(s).")
     return 1 if failures else 0
 
 
