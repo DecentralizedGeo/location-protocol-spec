@@ -946,10 +946,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#canonical-uri-patterns" class="md-nav__link">
+  <a href="#canonical-uri-pattern" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Canonical URI Patterns
+        Canonical URI Pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#canonical-urn-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Canonical URN Pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mapping-shorthand-codes-to-canonical-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mapping shorthand codes to canonical identifiers
       </span>
     </span>
   </a>
@@ -1046,10 +1068,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#validating-a-crs-uri" class="md-nav__link">
+  <a href="#validating-a-crs-identifier" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Validating a CRS URI
+        Validating a CRS Identifier
       </span>
     </span>
   </a>
@@ -1205,10 +1227,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#canonical-uri-patterns" class="md-nav__link">
+  <a href="#canonical-uri-pattern" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Canonical URI Patterns
+        Canonical URI Pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#canonical-urn-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Canonical URN Pattern
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mapping-shorthand-codes-to-canonical-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mapping shorthand codes to canonical identifiers
       </span>
     </span>
   </a>
@@ -1305,10 +1349,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#validating-a-crs-uri" class="md-nav__link">
+  <a href="#validating-a-crs-identifier" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Validating a CRS URI
+        Validating a CRS Identifier
       </span>
     </span>
   </a>
@@ -1465,34 +1509,45 @@
 <p>When in doubt, <strong>WGS 84 (CRS84) with <code>longitude, latitude</code> coordinate order is the recommended default</strong> for vector data in the Location Protocol, as it is the standard for GeoJSON and many other web-based formats.</p>
 <h3 id="crs-identifiers-uris-and-urns">CRS Identifiers: URIs and URNs</h3>
 <p>A URI or URN provides a globally unique and persistent identifier for a CRS. These identifiers are resolvable on the web, allowing both humans and machines to access a detailed definition of the CRS, including its parameters, datum, and coordinate system.</p>
-<h4 id="canonical-uri-patterns">Canonical URI Patterns</h4>
-<p>The Open Geospatial Consortium (OGC) maintains a registry of CRS definitions and provides a standard URI pattern for referencing them. The general pattern is:</p>
+<p>The Open Geospatial Consortium (OGC) defines two canonical forms for CRS identifiers — an HTTP URI form and a URN form. <strong>Both are accepted by the Location Protocol</strong>, and implementations MUST NOT reject one in favor of the other. Choose whichever your toolchain or registry already produces; the two forms are equivalent.</p>
+<h4 id="canonical-uri-pattern">Canonical URI Pattern</h4>
+<p>The OGC maintains a registry of CRS definitions and provides a standard URI pattern for referencing them. The general pattern is:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>http://www.opengis.net/def/crs/{authority}/{version}/{code}
 </span></code></pre></div>
-<p>Here are some examples of replacing shorthand codes with their canonical OGC URIs:</p>
+<h4 id="canonical-urn-pattern">Canonical URN Pattern</h4>
+<p>The OGC also publishes a URN scheme for the same identifiers, registered with IANA. The general pattern is:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>urn:ogc:def:crs:{authority}:{version}:{code}
+</span></code></pre></div>
+<p>The <code>{version}</code> segment may be empty (e.g. for the EPSG authority, which versions its registry separately). Note the use of <code>:</code> as the separator and the omission of <code>www.opengis.net</code> — these are the structural differences from the URI form.</p>
+<h4 id="mapping-shorthand-codes-to-canonical-identifiers">Mapping shorthand codes to canonical identifiers</h4>
+<p>Here are some examples of replacing shorthand codes with their canonical OGC identifiers:</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Shorthand Code</th>
 <th style="text-align: left;">Canonical URI</th>
+<th style="text-align: left;">Canonical URN</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><code>EPSG:4326</code></td>
 <td style="text-align: left;"><code>http://www.opengis.net/def/crs/EPSG/0/4326</code></td>
+<td style="text-align: left;"><code>urn:ogc:def:crs:EPSG::4326</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>EPSG:3857</code></td>
 <td style="text-align: left;"><code>http://www.opengis.net/def/crs/EPSG/0/3857</code></td>
+<td style="text-align: left;"><code>urn:ogc:def:crs:EPSG::3857</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>CRS:84</code></td>
 <td style="text-align: left;"><code>http://www.opengis.net/def/crs/OGC/1.3/CRS84</code></td>
+<td style="text-align: left;"><code>urn:ogc:def:crs:OGC:1.3:CRS84</code></td>
 </tr>
 </tbody>
 </table>
-<p>While the OGC registry is the recommended source for CRS URIs, other registries, such as the IGN France CRS registry, may also be used, as long as they provide stable, resolvable, and machine-readable definitions.</p>
+<p>While the OGC registry is the recommended source for CRS identifiers, other registries, such as the IGN France CRS registry, may also be used, as long as they provide stable, resolvable, and machine-readable definitions.</p>
 <h3 id="coordinate-order-lon-lat-vs-lat-lon">Coordinate Order: <code>lon, lat</code> vs. <code>lat, lon</code></h3>
 <p>The order of coordinates (<code>longitude, latitude</code> vs. <code>latitude, longitude</code>) is a common source of confusion and errors in geospatial data. The Location Protocol aims to be explicit about coordinate order to prevent such issues.</p>
 <p>The following table summarizes the expected coordinate order in different contexts:</p>
@@ -1543,43 +1598,44 @@
 <h3 id="reference-implementation-pseudocode">Reference Implementation (Pseudocode)</h3>
 <p>The following pseudocode examples illustrate how to implement some of the key functionalities for handling CRS identifiers and coordinate order.</p>
 <h4 id="mapping-shorthand-codes-to-uris">Mapping Shorthand Codes to URIs</h4>
-<div class="language-TypeScript highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">function</span><span class="w"> </span><span class="nx">mapShorthandToUri</span><span class="p">(</span><span class="nx">shorthand</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">mapping</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="s2">"EPSG:4326"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/4326"</span><span class="p">,</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="s2">"EPSG:3857"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/3857"</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="s2">"CRS:84"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p">};</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">mapping</span><span class="p">[</span><span class="nx">shorthand</span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
-</span></code></pre></div>
-<h4 id="validating-a-crs-uri">Validating a CRS URI</h4>
-<div class="language-typescript highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">import</span><span class="w"> </span><span class="nx">re</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kd">function</span><span class="w"> </span><span class="nx">isValidCrsUri</span><span class="p">(</span><span class="nx">uri</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="c1">// A simple regex to check for a valid OGC URI pattern.</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="c1">// A more robust implementation would involve actually resolving the URI</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="c1">// and checking for a valid GML or other machine-readable definition.</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ogcPattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sr">/^http:\/\/www\.opengis\.net\/def\/crs\/\w+\/\d+(\.\d+)*\/\w+$/</span><span class="p">;</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">ogcPattern</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">uri</span><span class="p">);</span>
+<div class="language-TypeScript highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">function</span><span class="w"> </span><span class="nx">mapShorthandToUri</span><span class="p">(</span><span class="nx">shorthand</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">mapping</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="s2">"EPSG:4326"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/4326"</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="s2">"EPSG:3857"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/3857"</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="s2">"CRS:84"</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">};</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">mapping</span><span class="p">[</span><span class="nx">shorthand</span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
 </span></code></pre></div>
+<h4 id="validating-a-crs-identifier">Validating a CRS Identifier</h4>
+<div class="language-typescript highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">function</span><span class="w"> </span><span class="nx">isValidCrsIdentifier</span><span class="p">(</span><span class="nx">identifier</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="c1">// Simple regexes to check for valid OGC URI and URN patterns.</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="c1">// A more robust implementation would involve actually resolving the</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="c1">// identifier and checking for a valid GML or other machine-readable</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="c1">// definition.</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ogcUriPattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sr">/^http:\/\/www\.opengis\.net\/def\/crs\/\w+\/\d+(\.\d+)*\/\w+$/</span><span class="p">;</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ogcUrnPattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sr">/^urn:ogc:def:crs:\w+:\d*(\.\d+)*:\w+$/</span><span class="p">;</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">ogcUriPattern</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">identifier</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">ogcUrnPattern</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">identifier</span><span class="p">);</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
+</span></code></pre></div>
 <h4 id="verifying-and-enforcing-coordinate-order">Verifying and Enforcing Coordinate Order</h4>
-<div class="language-typescript highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">function</span><span class="w"> </span><span class="nx">enforceLonLatOrder</span><span class="p">(</span><span class="nx">coordinates</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[],</span><span class="w"> </span><span class="nx">crsUri</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="c1">// This is a simplified example. A real implementation would need to</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="c1">// parse the CRS definition to determine the correct axis order.</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">crsWithLatLonOrder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/4326"</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="c1">// ... add other CRSs with lat, lon order here</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p">];</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">crsWithLatLonOrder</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">crsUri</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="c1">// Swap the coordinates if the CRS expects lat, lon order.</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="nx">coordinates</span><span class="p">[</span><span class="mf">1</span><span class="p">],</span><span class="w"> </span><span class="nx">coordinates</span><span class="p">[</span><span class="mf">0</span><span class="p">]];</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">coordinates</span><span class="p">;</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="p">}</span>
+<div class="language-typescript highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">function</span><span class="w"> </span><span class="nx">enforceLonLatOrder</span><span class="p">(</span><span class="nx">coordinates</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[],</span><span class="w"> </span><span class="nx">crsIdentifier</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[]</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="c1">// This is a simplified example. A real implementation would need to</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="c1">// parse the CRS definition to determine the correct axis order.</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">crsWithLatLonOrder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/4326"</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="s2">"urn:ogc:def:crs:EPSG::4326"</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="c1">// ... add other CRSs with lat, lon order here</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="p">];</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">crsWithLatLonOrder</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">crsIdentifier</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="c1">// Swap the coordinates if the CRS expects lat, lon order.</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="nx">coordinates</span><span class="p">[</span><span class="mf">1</span><span class="p">],</span><span class="w"> </span><span class="nx">coordinates</span><span class="p">[</span><span class="mf">0</span><span class="p">]];</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">coordinates</span><span class="p">;</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="supporting-resources">Supporting Resources</h3>
 <p>The following resources provide further information on SRS/CRS, URI identifiers, and coordinate order. Implementers are encouraged to consult these documents for a deeper understanding of these topics.</p>
