@@ -116,6 +116,10 @@ pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9u
 a006a832451386d371c4ceb2e562fda575d9e137efb574cadef1162ff2f92202
 ```
 
+### Test Vectors
+
+A set of golden test vectors is published in the [`test-vectors/`](https://github.com/DecentralizedGeo/location-protocol-spec/tree/main/test-vectors) directory of the specification repository. Each vector gives a payload together with its expected canonical JSON, CBOR hex, Base64url string, and SHA-256 hash. Implementers can use them to confirm byte-for-byte conformance with the pipeline above.
+
 ### Extensibility and Custom Fields
 
 The protocol is designed to be extensible with custom fields. The serialization rules ensure forward compatibility.

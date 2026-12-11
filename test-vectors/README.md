@@ -1,0 +1,48 @@
+# Location Protocol Encoding Test Vectors
+
+Golden vectors for SDK authors and other implementers. A conformant implementation must reproduce `cbor_hex`, `base64url` and `sha256` **byte for byte** from `payload`, following the pipeline in [Encoding Procedures](../docs/spec-page/implementation/encoding.md): payload JSON, CBOR map (RFC 8949 Core Deterministic Encoding), unpadded Base64url (RFC 4648 section 5), SHA-256.
+
+The hash is computed over the **CBOR bytes**, not over the Base64url string.
+
+## Format
+
+`encoding.json` holds a `description`, an `encoding` object naming the CBOR, Base64url and hash rules, and a `vectors` array. Each vector has:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Unique kebab-case identifier |
+| `description` | What the vector exercises |
+| `payload` | The input payload (valid against `json-schema/schema.json`) |
+| `canonical_json` | Key-sorted, compact rendering of the payload (step 2 of the pipeline; never hashed) |
+| `cbor_hex` | Deterministic CBOR encoding of `payload`, lower-case hex |
+| `base64url` | Unpadded Base64url of the CBOR bytes |
+| `sha256` | Lower-case hex SHA-256 of the CBOR bytes |
+
+## Consuming the vectors
+
+```
+for v in load("encoding.json").vectors:
+    cbor = deterministic_cbor_encode(v.payload)      # RFC 8949 section 4.2
+    assert hex(cbor) == v.cbor_hex
+    assert base64url_nopad(cbor) == v.base64url
+    assert hex(sha256(cbor)) == v.sha256             # over CBOR bytes, not base64url
+```
+
+Decoding `cbor_hex` should also give back `payload`. Compare numbers by value after decoding.
+
+### Numbers
+
+RFC 8949 section 4.2.1 requires the shortest form: integers use the smallest CBOR width, and floats use the shortest IEEE 754 width (half, single or double) that represents the value exactly. For example `0.5` is a half-precision float (`f93800`) and `-74.006` is a double. Many libraries do not do this by default. The vectors were cross-checked with Python `cbor2` (`canonical=True`) and JavaScript `cborg` (`rfc8949EncodeOptions`); `cbor-x` with default options does not sort keys, emits doubles where a shorter float is exact, and encodes integers above 2^32 as doubles unless given a `BigInt`.
+
+## Generation and checking
+
+- `scripts/generate_test_vectors.py` writes `encoding.json`; `--check` fails if the committed file differs from what the generator produces.
+- `scripts/validate_test_vectors.py` is an independent checker. It validates each payload against the schema, re-derives CBOR, Base64url, SHA-256 and canonical JSON, checks ids, and cross-checks the worked examples in `encoding.md` and `examples.md` against their vectors.
+
+Both run in CI. Locally: `pip install "jsonschema>=4.26,<5" "cbor2>=6.3,<7"`, then run the scripts from the repository root.
+
+## Not covered
+
+- **Signing.** Signatures and signing schemes are out of scope; the vectors stop at the payload hash.
+- **EAS schema encoding.** Mapping a payload into an EAS attestation (ABI encoding, schema UIDs) is not tested here.
+- **Integral-valued floats.** JSON `1.0` and `1` are indistinguishable across languages, yet CBOR encodes them differently (an integer versus a float). The vectors therefore avoid floats with integral values, such as `10.0` or `-122.0`. How the spec should treat them is an open question.
