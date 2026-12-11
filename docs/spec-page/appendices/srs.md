@@ -61,7 +61,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**In the Location Protocol, coordinate order is fixed by the `location_type`, not by the `srs`.** Every current coordinate-based type lists longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. A location type that uses a different order must state it in its own definition. A parser never swaps coordinates to match the `srs`. See [Axis Order](../specification/location-types.md#axis-order).
+**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON and `coordinate-decimal` types fix their own order: longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -114,36 +114,52 @@ function isValidCrsUri(uri: string): boolean {
 }
 ```
 
-#### Checking Coordinate Order Against the SRS
+#### Deciding Coordinate Order
 
-The `location_type` fixes coordinate order, so a parser reads the coordinates as that type defines and never swaps them. When the declared `srs` puts latitude first, the parser reports a warning instead.
+GeoJSON and `coordinate-decimal` types fix their own order, so the parser uses that order and reports a warning when the declared `srs` disagrees, without reordering anything. A `wkt` value is read in the order its `srs` defines.
 
 ```typescript
-function checkAxisOrder(locationType: string, srs: string): string[] {
-  // Types whose coordinates are always listed longitude (x) first.
-  const xFirstTypes = [
-    "coordinate-decimal+lon-lat",
-    "geojson",
-    "geojson-point",
-    "geojson-line",
-    "geojson-polygon"
-  ];
-  // This is a simplified example. A real implementation would read the
-  // axis order from the CRS definition.
-  const srsWithLatitudeFirst = [
-    "http://www.opengis.net/def/crs/EPSG/0/4326",
-    "urn:ogc:def:crs:EPSG::4326"
-    // ... add other CRSs whose first axis is latitude or northing
-  ];
+type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
+
+// The order each type fixes. `wkt` is absent: its order comes from the srs.
+const typeAxisOrder: Record<string, AxisOrder> = {
+  "coordinate-decimal+lon-lat": "x-first",
+  "geojson": "x-first",
+  "geojson-point": "x-first",
+  "geojson-line": "x-first",
+  "geojson-polygon": "x-first"
+};
+
+// This is a simplified example. A real implementation would read the
+// axis order from the CRS definition.
+const srsAxisOrder: Record<string, AxisOrder> = {
+  "http://www.opengis.net/def/crs/OGC/1.3/CRS84": "x-first",
+  "urn:ogc:def:crs:OGC:1.3:CRS84": "x-first",
+  "http://www.opengis.net/def/crs/EPSG/0/4326": "y-first",
+  "urn:ogc:def:crs:EPSG::4326": "y-first",
+  "http://www.opengis.net/def/crs/EPSG/0/3857": "x-first",
+  "urn:ogc:def:crs:EPSG::3857": "x-first"
+};
+
+function decideAxisOrder(locationType: string, srs: string):
+    { order: AxisOrder | undefined; warnings: string[] } {
+  const fixed = typeAxisOrder[locationType];
+  const declared = srsAxisOrder[srs];
+
+  if (fixed === undefined) {
+    // wkt: read in the srs's order. undefined when the srs is not known;
+    // this specification does not define a fallback.
+    return { order: declared, warnings: [] };
+  }
 
   const warnings: string[] = [];
-  if (xFirstTypes.includes(locationType) && srsWithLatitudeFirst.includes(srs)) {
+  if (declared !== undefined && declared !== fixed) {
     warnings.push(
-      `srs ${srs} declares latitude first, but ${locationType} coordinates ` +
-      `are longitude first. Coordinates were read as given, not swapped.`
+      `srs ${srs} is ${declared}, but ${locationType} is ${fixed}. ` +
+      `Coordinates were read in the type's order, not reordered.`
     );
   }
-  return warnings;
+  return { order: fixed, warnings };
 }
 ```
 
