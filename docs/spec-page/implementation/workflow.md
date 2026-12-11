@@ -38,16 +38,16 @@ Before proceeding, validate your payload against the official Location Protocol 
 - **Error Handling**: If validation fails, review the error messages to correct missing fields, data type mismatches, or incorrect enum values.
 
 **3. Payload Encoding**
-To ensure deterministic output for signing and verification, the payload must be canonically encoded. The recommended format is CBOR (Concise Binary Object Representation), followed by Base64 encoding for transport .
+To ensure deterministic output for signing and verification, the payload must be canonically encoded. The recommended format is CBOR (Concise Binary Object Representation), followed by unpadded Base64url encoding for transport .
 
 - **Action**: Serialize the validated JSON payload into a canonical CBOR byte array.
 - **EAS SDK Example**: The EAS SchemaEncoder handles this process by defining the schema structure and encoding the data values accordingly .
-- **Reference**: Adhere to specifications like RFC 7049 (CBOR) for deterministic encoding .
+- **Reference**: Adhere to RFC 8949 (CBOR) deterministic encoding .
 
 **4. Cryptographic Signing**
 The attester signs the hash of the encoded payload with their private key. This signature proves the authenticity and integrity of the data, linking it to the attester's address .
 
-- **Action**: Generate a hash (e.g., Keccak-256) of the canonically encoded payload. Sign this hash using the attester's private key.
+- **Action**: Generate the SHA-256 hash of the deterministic CBOR bytes (EIP-712/EAS signing flows apply their own Keccak-256 digest internally; see the [EAS integration appendix](../appendices/eas-integration.md)). Sign this hash using the attester's private key.
 - **EAS SDK Example**: The `eas.signTypedData` method simplifies this process by constructing the EIP-712 typed data structure and prompting a wallet to sign it .
 
 **5. Attestation Submission**

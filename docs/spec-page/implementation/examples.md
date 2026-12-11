@@ -83,8 +83,8 @@ print(json.dumps(payload, indent=2))
 
 Location Protocol payloads are encoded for efficient and deterministic transport, especially for on-chain use. The standard encoding process is:
 
-1. Serialize the JSON payload to a canonical binary representation using CBOR (RFC 8949).
-2. Encode the resulting CBOR binary data into a Base64url string for safe text-based transport.
+1. Encode the payload as deterministic CBOR ([RFC 8949](https://www.rfc-editor.org/rfc/rfc8949#section-4.2)).
+2. Encode the CBOR bytes as unpadded Base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
 
 ### JavaScript/TypeScript (Node.js)
 
