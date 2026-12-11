@@ -740,6 +740,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-vectors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test Vectors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extensibility-and-custom-fields" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1037,6 +1048,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-vectors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Test Vectors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extensibility-and-custom-fields" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1215,6 +1237,8 @@ A digital signature provides proof of origin and integrity. It binds the identit
 <p><strong>5. Hashed Payload (SHA-256 of CBOR bytes)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>a006a832451386d371c4ceb2e562fda575d9e137efb574cadef1162ff2f92202
 </span></code></pre></div>
+<h3 id="test-vectors">Test Vectors</h3>
+<p>A set of golden test vectors is published in the <a href="https://github.com/DecentralizedGeo/location-protocol-spec/tree/main/test-vectors"><code>test-vectors/</code></a> directory of the specification repository. Each vector gives a payload together with its expected canonical JSON, CBOR hex, Base64url string, and SHA-256 hash. Implementers can use them to confirm byte-for-byte conformance with the pipeline above.</p>
 <h3 id="extensibility-and-custom-fields">Extensibility and Custom Fields</h3>
 <p>The protocol is designed to be extensible with custom fields. The serialization rules ensure forward compatibility.</p>
 <ul>
