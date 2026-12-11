@@ -59,7 +59,7 @@ eas.connect(signer);
 
 ### Schema Registration
 
-An EAS schema defines the structure and data types for an attestation. For the Location Protocol, a schema must contain the four base fields, though it can be extended with composable fields for more complex use cases.
+An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases. An alternative single-payload schema is noted below.
 
 The reference schema is **field-level**: each base field, and each composable field an application uses, is its own schema field. Indexers and explorers can then read every value directly, without decoding the attestation first.
 
@@ -73,7 +73,7 @@ const schemaString =
 ```
 
 - `lp_version` is the semantic version string (e.g., `"1.0.0"`), as required by the [data model](../specification/data-model.md).
-- `location` is the payload's `location` value, serialized as JSON when it is not already a string (e.g., `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or a serialized GeoJSON geometry object for `geojson-point`).
+- `location` is the payload's `location` value. When it is not already a string, it is serialized as canonical JSON: keys sorted at every level and no insignificant whitespace, as in step 2 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. The same value then produces the same on-chain string in every client.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
 
@@ -116,10 +116,10 @@ const newSchemaUID = await transaction.wait();
 console.log("New Schema UID:", newSchemaUID);
 ```
 
-After registration, the `schemaUID` can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. Register the schema once per network and pin its `schemaUID` in your application (see [Deployment and Best Practices](#deployment-and-best-practices)).
+After registration, the `schemaUID` can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. The `schemaUID` is derived from the schema string, the resolver address, and the revocable flag, so the same registration has the same UID on every network. If the schema is already registered on a network, reuse its UID; registering it again fails. Pin the `schemaUID` in your application (see [Deployment and Best Practices](#deployment-and-best-practices)).
 
 !!! note "Legacy schema UID"
-    Earlier versions of this appendix used `"string srs, string location_type, string location, uint8 lp_version"`, registered as `0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a`. A `uint8` cannot hold the required semantic version string, so new integrations should not use that schema.
+    Earlier versions of this appendix used `"string srs, string location_type, string location, uint8 lp_version"`, cited with the schema UID `0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a`. A `uint8` cannot hold the required semantic version string, so new integrations should not use that schema.
 
 ### Attestation Creation
 
@@ -154,7 +154,7 @@ const encodedData = schemaEncoder.encodeData(locationPayload);
 With the encoded data and the `schemaUID`, you can create the attestation object and submit it using the `eas.attest` method. This creates an on-chain record and returns a unique `attestationUID` for the new attestation.
 
 ```typescript
-// The UID returned when you registered the schema on this network
+// The schemaUID of the registered schema
 const schemaUID = "YOUR_SCHEMA_UID";
 
 const tx = await eas.attest({
@@ -215,7 +215,7 @@ EAS is deployed on multiple networks. For development and testing, use a testnet
 On-chain transactions, including schema registration and attestation, require gas fees. Gas costs are influenced by network congestion and the size of the transaction data. For attestations with large payloads, the cost can be significant.
 
 **Handling Large Payloads with IPFS**
-To manage costs for large data payloads, such as high-resolution images or videos associated with a location, it is recommended to store the data on a decentralized storage network like IPFS. The Location Protocol's `media_data` field can store the IPFS Content Identifier (CID) of the file, keeping the on-chain payload small and cost-effective.
+To manage costs for large data payloads, such as high-resolution images or videos associated with a location, it is recommended to store the data on a decentralized storage network like IPFS. The Location Protocol's `media_data` field can store the IPFS Content Identifier (CID) of the file, and `stamp` can store the CID of a proof bundle, keeping the on-chain payload small and cost-effective.
 
 **Security Best Practices**
 

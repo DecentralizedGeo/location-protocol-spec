@@ -42,7 +42,8 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Type**: `string | number[] | object`
 - **Constraints**:
   - This field is **required**.
-  - The data structure MUST be valid according to the format specified by `location_type`. For example, if `location_type` is `geojson`, this field must contain a valid GeoJSON Geometry Object as defined in RFC 7946.
+  - The data structure MUST be valid according to the format specified by `location_type`. For example, if `location_type` is `geojson`, this field must contain a GeoJSON `Point`, `LineString`, or `Polygon` geometry object as defined in RFC 7946.
+  - Coordinate order is fixed by `location_type`, not by `srs`. See [Axis Order](location-types.md#axis-order).
 
 ### Schema Definitions
 

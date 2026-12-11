@@ -23,7 +23,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates. Default order is longitude, latitude. |
+| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates, always longitude then latitude (see [Axis Order](#axis-order)). |
 | `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
@@ -43,9 +43,10 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 Coordinate order is fixed by the `location_type`, and the `srs` does not change it:
 
-- `coordinate-decimal+lon-lat` and all geojson location types MUST list coordinates as longitude, then latitude. For GeoJSON this follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
+- `coordinate-decimal+lon-lat` MUST list longitude, then latitude. Its values are decimal degrees, so its `srs` MUST be a geographic SRS.
+- All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
 - Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
-- If such a payload declares an SRS whose authority axis order is latitude/longitude (for example EPSG:4326), parsers MUST still read the coordinates as longitude, latitude. They SHOULD report a warning, not swap the values.
+- If such a payload declares an SRS whose authority axis order puts latitude or northing first (for example EPSG:4326), parsers MUST still read the coordinates x first, as above. They SHOULD report a warning, not swap the values.
 
 
 ### Usage Examples
