@@ -200,14 +200,14 @@
       "minItems": 4
     },
     "locationH3": {
-      "description": "Location as an H3 cell index.",
+      "description": "Location as an H3 cell index in its canonical 15-character lowercase hexadecimal form. Cell indexes always begin with 8 (mode 1, reserved bits unset).",
       "type": "string",
-      "pattern": "^[89ab][0-9a-f]{14}$"
+      "pattern": "^8[0-9a-f]{14}$"
     },
     "locationGeohash": {
-      "description": "Location as a Geohash string.",
+      "description": "Location as a Geohash string of 1 to 13 characters (13 characters is a cell of roughly 1 cm).",
       "type": "string",
-      "pattern": "^[0123456789bcdefghjkmnpqrstuvwxyz]+$"
+      "pattern": "^[0123456789bcdefghjkmnpqrstuvwxyz]{1,13}$"
     },
     "locationWKT": {
       "description": "Location as a Well-Known Text (WKT) string.",
