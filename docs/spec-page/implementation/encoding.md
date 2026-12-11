@@ -62,8 +62,8 @@ A digital signature provides proof of origin and integrity. It binds the identit
 - **Verification**: A verifier can use the signer's public key to confirm that the signature corresponds to the hash of the received payload.
 
 1. The verifier independently re-calculates the payload hash from the received payload using the specified serialization and hashing rules.
-2. The verifier uses the signer's public key to decrypt the signature, revealing the original hash.
-3. If the re-calculated hash matches the hash from the signature, the payload is considered authentic and its integrity is verified.
+2. The verifier checks the signature against the re-calculated hash using the signer's public key (or address) and the verification algorithm of the signature scheme in use, such as ECDSA.
+3. If the signature verifies, the payload is considered authentic and its integrity is verified.
 
 ### Code Snippets and Examples
 
