@@ -11,27 +11,27 @@ This example demonstrates creating a basic payload object and performing a simpl
 ```typescript
 // Define the structure of a Location Protocol Payload
 interface LocationPayload {
-  specVersion: string;
+  lp_version: string;
   srs: string;
-  locationType: string;
+  location_type: string;
   location: any;
-  eventTimestamp?: string; // Optional field
-  mediaData?: string; // Optional field for CIDs
-  mediaType?: string; // Optional field for MIME types
+  event_timestamp?: number; // Optional field: Unix timestamp, seconds since epoch
+  media_data?: string; // Optional field for CIDs
+  media_type?: string; // Optional field for MIME types
 }
 
 // Create a new payload instance
 const payload: LocationPayload = {
-  specVersion: "1.0.0",
+  lp_version: "1.0.0",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
-  locationType: "coordinate-decimal+lon-lat",
+  location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128], // [longitude, latitude]
-  eventTimestamp: new Date().toISOString(),
+  event_timestamp: Math.floor(Date.now() / 1000),
 };
 
 // Basic validation function
 function validatePayload(p: LocationPayload): boolean {
-  if (!p.specVersion || !p.srs || !p.locationType || !p.location) {
+  if (!p.lp_version || !p.srs || !p.location_type || !p.location) {
     console.error("Validation Error: Missing required fields.");
     return false;
   }
@@ -58,7 +58,7 @@ payload = {
     "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
     "location_type": "coordinate-decimal+lon-lat",
     "location": [-74.0060, 40.7128],
-    "event_timestamp": datetime.now(timezone.utc).isoformat()
+    "event_timestamp": int(datetime.now(timezone.utc).timestamp())
 }
 
 # Basic validation function
@@ -83,8 +83,8 @@ print(json.dumps(payload, indent=2))
 
 Location Protocol payloads are encoded for efficient and deterministic transport, especially for on-chain use. The standard encoding process is:
 
-1. Serialize the JSON payload to a canonical binary representation using CBOR (RFC 8949).
-2. Encode the resulting CBOR binary data into a Base64url string for safe text-based transport.
+1. Encode the payload as deterministic CBOR ([RFC 8949](https://www.rfc-editor.org/rfc/rfc8949#section-4.2)).
+2. Encode the CBOR bytes as unpadded Base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
 
 ### JavaScript/TypeScript (Node.js)
 
@@ -95,9 +95,9 @@ import { encode, decode } from "cbor-x";
 
 // Payload from the previous example
 const payload = {
-  specVersion: "1.0",
+  lp_version: "1.0.0",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
-  locationType: "coordinate-decimal+lon-lat",
+  location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128],
 };
 
@@ -229,7 +229,7 @@ async function createLocationAttestation(encodedPayload: string) {
 
 // Encoded payload from the previous step
 const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmtzcGVjVmVyc2lvbmMxLjBsbG9jYXRpb25UeXBleBpjb29yZGluYXRlLWRlY2ltYWwrbG9uLWxhdA";
+  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTEuMC4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
 createLocationAttestation(encodedPayload);
 ```
 
@@ -306,13 +306,12 @@ const ajv = new Ajv();
 const locationProtocolSchema = {
   type: "object",
   properties: {
-    specVersion: { type: "string" },
-    srs: { type: "string", pattern: "^http://www.opengis.net/def/crs/.*$" },
-    locationType: { type: "string" },
-    location: {}, // Can be an array, object, or string depending on location_Type
+    lp_version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+    srs: { type: "string" },
+    location_type: { type: "string" },
+    location: {}, // Can be an array, object, or string depending on location_type
   },
   required: ["lp_version", "srs", "location_type", "location"],
-  srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
 };
 
 const validate = ajv.compile(locationProtocolSchema);
@@ -340,10 +339,12 @@ function verifyPayload(encodedPayload: string): boolean {
 
 // Encoded payload from a trusted source
 const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmtzcGVjVmVyc2lvbmMxLjBsbG9jYXRpb25UeXBleBpjb29yZGluYXRlLWRlY2ltYWwrbG9uLWxhdA";
+  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTEuMC4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
 const isVerified = verifyPayload(encodedPayload);
 console.assert(isVerified, "Payload verification should succeed");
 ```
+
+This simplified schema only checks the required base fields. For production use, validate against the full canonical schema, [`json-schema/schema.json`](../specification/schemas.md), instead.
 
 ### On-Chain Attestation Verification
 

@@ -16,7 +16,7 @@
     },
     "location": {
       "description": "The location data, whose format is determined by location_type.",
-      "oneOf": [
+      "anyOf": [
         { "$ref": "#/definitions/locationCoordinateDecimal" },
         { "$ref": "#/definitions/locationGeoJSON" },
         { "$ref": "#/definitions/locationH3" },

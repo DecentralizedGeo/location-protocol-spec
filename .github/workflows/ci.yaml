@@ -1,0 +1,33 @@
+# Checks that the schema is valid and that every payload example in the docs
+# validates against it. The docs site itself is built by the Netlify deploy
+# preview on each pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # Only jsonschema is needed; this avoids installing the docs toolchain.
+      # Keep the range in step with the dev group in pyproject.toml.
+      - name: Install dependencies
+        run: pip install "jsonschema>=4.26,<5"
+
+      - name: Verify JSON Schemas are valid Draft 07
+        run: python scripts/verify_json_schema.py
+
+      - name: Validate doc payload examples against the canonical schema
+        run: python scripts/validate_doc_examples.py
