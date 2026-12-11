@@ -23,7 +23,7 @@ Converting an existing GeoJSON `Feature` object into a Location Protocol payload
 2. **Initialize Location Protocol Payload**: Create a new Location Protocol payload structure.
 3. **Set `location_type`**: Set the `location_type` field to the type matching the geometry (`"geojson-point"`, `"geojson-line"`, or `"geojson-polygon"`), or to `"geojson"` when converting features of mixed or unknown geometry type.
 4. **Assign Geometry**: Copy the entire `geometry` object from the GeoJSON `Feature` into the `location` field of the protocol payload.
-5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into a suitable composable field, such as `metadata`, within the Location Protocol payload.
+5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into the `attributes` composable field as a JSON-encoded string (see [Composable Fields](../specification/composable-fields.md)). For structured objects that should remain JSON objects, the `extensions` object is an alternative.
 6. **Set Spatial Reference System (`srs`)**: Set the `srs` field to `"http://www.opengis.net/def/crs/OGC/1.3/CRS84"`. According to RFC 7946, GeoJSON coordinates are always in the World Geodetic System 1984 (WGS 84), and this URI specifically denotes WGS 84 with longitude, latitude coordinate order.
 
 #### Example Conversion
@@ -57,11 +57,8 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
     "type": "Point",
     "coordinates": [-74.0445, 40.6892]
   },
-  "metadata": {
-    "name": "Statue of Liberty",
-    "type": "National Monument"
-  },
-  "event_timestamp": "2025-06-25T23:36:00Z"
+  "attributes": "{\"name\": \"Statue of Liberty\", \"type\": \"National Monument\"}",
+  "event_timestamp": 1750894560
 }
 ```
 
@@ -74,7 +71,7 @@ graph TD
     A[GeoJSON Feature] --> B{Extract geometry};
     A --> C{Extract properties};
     B --> D[LP 'location' field];
-    C --> E[LP 'metadata' field];
+    C --> E[LP 'attributes' field];
     F[Set LP 'location_type' = 'geojson' or 'geojson-point' etc.] --> G{Construct Location Protocol Payload};
     D --> G;
     E --> G;
@@ -89,7 +86,7 @@ The Location Protocol's features are designed to map clearly onto capabilities d
 | :--------------------------------------- | :----------------- | :----------- |
 | **Base Fields** (`srs`, `location_type`)  | Partial Support    | Full Support |
 | **Location Types** (`geojson-point`, etc.)     | Full Support       | N/A          |
-| **Composable Fields** (`metadata`, etc.) | Full Support       | N/A          |
+| **Composable Fields** (`attributes`, etc.) | Full Support       | N/A          |
 
 - **GeoJSON**: Fully supports encapsulating `geometry` and `properties` objects. The `crs` member was removed from the GeoJSON spec, but the Location Protocol's `srs` field provides explicit support for coordinate system definition.
 - **EPSG**: Supported via the `srs` field, which identifies the coordinate reference system for any `location_type`. For GeoJSON location types the `srs` does not change coordinate order; the `location_type` fixes it (see [Axis Order](../specification/location-types.md#axis-order)).

@@ -29,4 +29,5 @@ jsonschema = "^4.26.0"
 # Zensical's maintained fork of mike, used to publish versioned docs. It is not
 # on PyPI; pinned to a commit so deploys are reproducible.
 mike = { git = "https://github.com/squidfunk/mike.git", rev = "2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+cbor2 = "^6.3.0"
 

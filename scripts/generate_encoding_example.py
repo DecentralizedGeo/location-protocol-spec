@@ -1,31 +1,28 @@
-import json
+"""Regenerate the encoded payload used in docs/spec-page/implementation/examples.md.
+
+Encodes the example payload as canonical CBOR, then as unpadded Base64url.
+"""
+
 import base64
+
 import cbor2
 
+
 def generate_examples_payload():
-    # Constructing payload based on examples.md content
-    # Note: examples.md uses camelCase keys which violates the spec (snake_case), 
-    # but I must match the example's code structure to avoid confusing the user 
-    # (unless I fix the keys too, but the task is SRS).
-    # I will stick to the keys used in the example code so the example remains self-consistent.
-    
     payload = {
-        "specVersion": "1.0",
+        "lp_version": "1.0.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
-        "locationType": "coordinate-decimal+lon-lat",
-        "location": [-74.006, 40.7128]
-        # omitting eventTimestamp as it complicates the static string (dynamic in logic)
+        "location_type": "coordinate-decimal+lon-lat",
+        "location": [-74.006, 40.7128],
     }
 
-    # Re-encode
-    # canonical=True to ensure deterministic
-    new_cbor = cbor2.dumps(payload, canonical=True)
-    
-    # Encode to Base64url
-    new_b64 = base64.urlsafe_b64encode(new_cbor).rstrip(b'=').decode('utf-8')
-    
-    print("\nPayload Data:", payload)
-    print("\nNew Base64 Encoded:", new_b64)
+    # canonical=True gives deterministic key ordering
+    cbor_data = cbor2.dumps(payload, canonical=True)
+    encoded = base64.urlsafe_b64encode(cbor_data).rstrip(b"=").decode("utf-8")
+
+    print("Payload Data:", payload)
+    print("Base64url Encoded:", encoded)
+
 
 if __name__ == "__main__":
     generate_examples_payload()
