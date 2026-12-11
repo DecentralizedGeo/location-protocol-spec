@@ -47,6 +47,9 @@
     "stamp": {
       "$ref": "#/definitions/stamp"
     },
+    "proof": {
+      "$ref": "#/definitions/proof"
+    },
     "extensions": {
       "type": "object",
       "description": "An object for custom, non-standard fields."
@@ -54,7 +57,8 @@
   },
   "required": ["lp_version", "srs", "location_type", "location"],
   "dependencies": {
-    "stamp": ["stamp_type"]
+    "stamp": ["stamp_type"],
+    "stamp_type": ["stamp"]
   },
   "oneOf": [
     {
@@ -164,8 +168,34 @@
           "enum": ["Point", "LineString", "Polygon"]
         }
       },
-      "required": ["type"],
-      "additionalProperties": true
+      "required": ["type", "coordinates"],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "Point" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/definitions/geojsonPosition" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "LineString" } } },
+          "then": { "properties": { "coordinates": { "type": "array", "items": { "$ref": "#/definitions/geojsonPosition" }, "minItems": 2 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Polygon" } } },
+          "then": { "properties": { "coordinates": { "type": "array", "items": { "$ref": "#/definitions/geojsonLinearRing" }, "minItems": 1 } } }
+        }
+      ]
+    },
+    "geojsonPosition": {
+      "description": "A GeoJSON position (RFC 7946 section 3.1.1): longitude, latitude (or easting, northing), and optional elevation.",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2
+    },
+    "geojsonLinearRing": {
+      "description": "A closed GeoJSON linear ring (RFC 7946 section 3.1.6): four or more positions whose first and last are equivalent.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/geojsonPosition" },
+      "minItems": 4
     },
     "locationH3": {
       "description": "Location as an H3 cell index.",
@@ -227,6 +257,15 @@
       "type": "string",
       "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
       "minLength": 1
+    },
+    "proof": {
+      "type": "object",
+      "description": "Deprecated: replaced by the top-level stamp_type and stamp fields (proof.stamp_types maps to stamp_type, proof.stamps to stamp). Accepted for backward compatibility until the next MAJOR version. New payloads SHOULD NOT include it.",
+      "properties": {
+        "stamp_types": { "type": "string" },
+        "stamps": { "type": "string" }
+      },
+      "required": ["stamp_types", "stamps"]
     }
   }
 }

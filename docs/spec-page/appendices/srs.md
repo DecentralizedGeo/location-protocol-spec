@@ -61,7 +61,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**The Location Protocol defaults to the `longitude, latitude` order for all coordinate data, in alignment with the GeoJSON specification.** When a different coordinate order is used, it **must** be explicitly declared in the CRS definition.
+**In the Location Protocol, coordinate order is fixed by the `location_type`, not by the `srs`.** Every current coordinate-based type lists longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. A location type that uses a different order must state it in its own definition. A parser never swaps coordinates to match the `srs`. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -114,23 +114,36 @@ function isValidCrsUri(uri: string): boolean {
 }
 ```
 
-#### Verifying and Enforcing Coordinate Order
+#### Checking Coordinate Order Against the SRS
+
+The `location_type` fixes coordinate order, so a parser reads the coordinates as that type defines and never swaps them. When the declared `srs` puts latitude first, the parser reports a warning instead.
 
 ```typescript
-function enforceLonLatOrder(coordinates: number[], crsUri: string): number[] {
-  // This is a simplified example. A real implementation would need to
-  // parse the CRS definition to determine the correct axis order.
-  const crsWithLatLonOrder = [
-    "http://www.opengis.net/def/crs/EPSG/0/4326"
-    // ... add other CRSs with lat, lon order here
+function checkAxisOrder(locationType: string, srs: string): string[] {
+  // Types whose coordinates are always listed longitude (x) first.
+  const xFirstTypes = [
+    "coordinate-decimal+lon-lat",
+    "geojson",
+    "geojson-point",
+    "geojson-line",
+    "geojson-polygon"
+  ];
+  // This is a simplified example. A real implementation would read the
+  // axis order from the CRS definition.
+  const srsWithLatitudeFirst = [
+    "http://www.opengis.net/def/crs/EPSG/0/4326",
+    "urn:ogc:def:crs:EPSG::4326"
+    // ... add other CRSs whose first axis is latitude or northing
   ];
 
-  if (crsWithLatLonOrder.includes(crsUri)) {
-    // Swap the coordinates if the CRS expects lat, lon order.
-    return [coordinates[1], coordinates[0]];
+  const warnings: string[] = [];
+  if (xFirstTypes.includes(locationType) && srsWithLatitudeFirst.includes(srs)) {
+    warnings.push(
+      `srs ${srs} declares latitude first, but ${locationType} coordinates ` +
+      `are longitude first. Coordinates were read as given, not swapped.`
+    );
   }
-
-  return coordinates;
+  return warnings;
 }
 ```
 

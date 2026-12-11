@@ -17,7 +17,7 @@ To ensure consistency and interoperability across the ecosystem, the Location Pr
 
 #### JSON Schema
 
-The following JSON Schema, compliant with Draft 07 or later, defines the complete `LocationPayload` object. It includes base fields, location types, composable fields, and proof structures. The schema uses an `$id` for unique identification and references internal definitions for modularity.
+The following JSON Schema, written for JSON Schema Draft 07, defines the complete `LocationPayload` object. It includes base fields, location types, and composable fields, including the stamp fields. The schema uses an `$id` for unique identification and references internal definitions for modularity.
 
 ```json
 --8<-- "schema.json"
@@ -31,7 +31,7 @@ Validating a location payload ensures it conforms to the protocol's structural a
       The `srs` property in all schemas MUST use a full URI (e.g., `http://www.opengis.net/def/crs/OGC/1.3/CRS84`). Shorthand codes like "EPSG:4326" are deprecated. See [Deprecation of legacy shorthand codes](../appendices/srs.md#deprecation-of-legacy-shorthand-codes).
 
 1. **Select Schema**: Identify the `lp_version` from the payload and load the corresponding version of the Location Protocol schema.
-2. **Choose a Validator**: Use a robust validation library that supports JSON Schema Draft 07 or later. Recommended tools include AJV for JavaScript/Node.js or equivalent validators for other languages.
+2. **Choose a Validator**: Use a robust validation library that supports JSON Schema Draft 07, and let it select the draft from the schema's `$schema` keyword. Recommended tools include AJV for JavaScript/Node.js or equivalent validators for other languages.
 3. **Perform Structural Validation**: Validate the payload against the loaded schema. This initial pass checks for:
    - Presence of all `required` fields.
    - Correct data types for each field (e.g., `string`, `number`, `object`).

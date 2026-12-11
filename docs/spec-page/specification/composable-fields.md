@@ -66,7 +66,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Examples**:
   - `"json:inline:eyJ0eXBlIjoib2JqZWN0In0="`
   - `"ipfs:cid:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
-  - `"eas:base:0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a"`
+  - `"eas:base:0xabc123..."`
 
 ### Schema Definitions
 
@@ -99,11 +99,13 @@ The following snippets define the schema for the optional composable fields.
   },
   "stamp_type": {
     "type": "string",
-    "description": "Identifier for the proof mechanism that produced the stamp."
+    "description": "Identifier for the proof mechanism that produced the stamp.",
+    "minLength": 1
   },
   "stamp": {
     "type": "string",
-    "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."
+    "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
+    "minLength": 1
   }
 }
 ```
@@ -126,7 +128,7 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Type**: `string`
 - **Description**: An identifier for the proof mechanism that produced the `stamp`. This string signals to verifiers which validation logic to apply to the `stamp`. Examples might include `proofmode`, `signed_sensor_reading.v1`, or `hardware_attestation.tpm.v2`.
 - **Constraints**:
-  - This field is only meaningful when `stamp` is also present.
+  - When `stamp_type` is present, `stamp` MUST also be present.
   - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
   - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
 
@@ -138,8 +140,20 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Description**: The evidence for the location claim, as defined by `stamp_type`. It may hold the stamp data itself (typically Base64 encoded), or a reference to it, such as a Content Identifier (CID) or URI that resolves to the stamp data or proof bundle. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp type's rules.
 - **Constraints**:
   - When `stamp` is present, `stamp_type` MUST also be present.
+  - The `stamp_type` defines what `stamp` holds: the evidence itself, a reference to it, or either form.
+  - A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.
   - The value, or the data it references, MUST conform to the schema and validation rules defined by its `stamp_type`.
   - To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for `media_data`.
+
+---
+
+#### Migrating from `proof`
+
+Earlier versions of this specification grouped these fields under a `proof` object, as `proof.stamp_types` and `proof.stamps`. That object is **deprecated**:
+
+- `proof.stamp_types` maps to `stamp_type`, and `proof.stamps` maps to `stamp`.
+- The schema accepts `proof` until the next MAJOR version. New payloads SHOULD NOT include it.
+- Parsers that find `proof` SHOULD read it as the equivalent flat fields and report a warning. If a payload carries both, the flat fields take precedence.
 
 ### Usage Patterns
 
