@@ -1,17 +1,22 @@
+# This file configures builds of `main` and pull requests only.
+#
+# The production site is NOT built here. A GitHub Action publishes each
+# release tag with mike into a version folder on the `gh-pages` branch, and
+# Netlify's production branch is `gh-pages`, which carries its own
+# netlify.toml that publishes the prebuilt files as-is.
+#
+# Builds below are unversioned (no dropdown), which is fine for previews.
+
 [build]
-  command = "pip install poetry && python -m poetry install --no-interaction --no-ansi && python -m poetry run mkdocs build"
+  command = "pip install poetry && python -m poetry install --only main --no-interaction --no-ansi && python -m poetry run zensical build --clean -f mkdocs.yaml"
   publish = "site"
 
 [build.environment]
-  PYTHON_VERSION = "3.11" # Or your desired Python version compatible with your dependencies
-  PIP_VERSION = "23.3.1" # Specify a recent pip version
+  PYTHON_VERSION = "3.12" # pyproject.toml requires >=3.12
+  PIP_VERSION = "23.3.1"
 
 [context.deploy-preview]
-  command = "pip install poetry && python -m poetry install --no-interaction --no-ansi && python -m poetry run mkdocs build --dirty"
+  command = "pip install poetry && python -m poetry install --only main --no-interaction --no-ansi && python -m poetry run zensical build --clean -f mkdocs.yaml"
 
 [context.branch-deploy]
-  command = "pip install poetry && python -m poetry install --no-interaction --no-ansi && python -m poetry run mkdocs build --dirty"
-
-# Optional: Specify Node.js version if your theme or plugins need it, though Material for MkDocs usually doesn't.
-# [build.environment]
-#   NODE_VERSION = "18"
+  command = "pip install poetry && python -m poetry install --only main --no-interaction --no-ansi && python -m poetry run zensical build --clean -f mkdocs.yaml"

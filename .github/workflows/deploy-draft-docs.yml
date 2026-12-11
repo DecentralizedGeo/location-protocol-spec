@@ -1,0 +1,55 @@
+# Publishes main as the "draft (unreleased)" version, in the draft/ folder of
+# the gh-pages branch. Each push to main overwrites it. Released versions are
+# published by deploy-versioned-docs.yml when a tag is pushed.
+name: Deploy draft docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "json-schema/**"
+      - "overrides/**"
+      - "mkdocs.yaml"
+      - "pyproject.toml"
+      - "poetry.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Shared with deploy-versioned-docs.yml so the two never push gh-pages at once.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Fetch gh-pages branch
+        run: git fetch origin gh-pages:gh-pages || echo "gh-pages does not exist yet"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install --no-interaction --no-ansi
+
+      - name: Configure git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Deploy draft with mike
+        run: |
+          poetry run mike deploy --push --alias-type redirect \
+            --title "draft (unreleased)" draft

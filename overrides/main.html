@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{#- Keep the unreleased draft out of search results; cite released versions -#}
+{% block extrahead %}
+  {%- if config.extra.docs_version == "draft" -%}
+    <meta name="robots" content="noindex">
+  {%- endif -%}
+{% endblock %}
+
+{#- Banner shown only on the draft build (published from main) -#}
+{% block announce %}
+  {%- if config.extra.docs_version == "draft" -%}
+    This is the unreleased draft of the next spec version. It may change
+    without notice.
+    <a href="{{ '../' ~ base_url }}">
+      <strong>Cite the latest released version.</strong>
+    </a>
+  {%- endif -%}
+{% endblock %}
+
+{#- Banner shown on any version that is not a default ("latest" or "draft") -#}
+{% block outdated %}
+  You're viewing an older version of the Location Protocol spec.
+  <a href="{{ '../' ~ base_url }}">
+    <strong>Go to the latest version.</strong>
+  </a>
+{% endblock %}

@@ -17,11 +17,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "mkdocs",
-    "mkdocs-material",
-    "mkdocstrings",
-    "mkdocstrings-python",
-    "pymdown-extensions (>=10.20.1,<11.0.0)",
+    "zensical (>=0.1.6,<0.2.0)",
+    "pymdown-extensions (>=11.0,<12.0)",
 ]
 
 [tool.poetry]
@@ -29,4 +26,7 @@ package-mode = false
 
 [tool.poetry.group.dev.dependencies]
 jsonschema = "^4.26.0"
+# Zensical's maintained fork of mike, used to publish versioned docs. It is not
+# on PyPI; pinned to a commit so deploys are reproducible.
+mike = { git = "https://github.com/squidfunk/mike.git", rev = "2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 
