@@ -47,7 +47,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 - `event_timestamp` - When this happened
 - `media_data` / `media_type` - Attach photos, videos
 - `attributes` / `attributes_schema` - Structured metadata (species observations, sensor readings, etc.)
-- `proof` - Cryptographic evidence or verification data
+- `stamp_type` / `stamp` - Cryptographic evidence or verification data (or a CID reference to it)
 
 ## What Location Protocol Is NOT
 

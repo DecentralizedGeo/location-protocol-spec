@@ -41,8 +41,11 @@
     "attributes_schema": {
       "$ref": "#/definitions/attributes_schema"
     },
-    "proof": {
-      "$ref": "#/definitions/proof"
+    "stamp_type": {
+      "$ref": "#/definitions/stamp_type"
+    },
+    "stamp": {
+      "$ref": "#/definitions/stamp"
     },
     "extensions": {
       "type": "object",
@@ -50,11 +53,21 @@
     }
   },
   "required": ["lp_version", "srs", "location_type", "location"],
+  "dependencies": {
+    "stamp": ["stamp_type"]
+  },
   "oneOf": [
     {
       "properties": {
         "location_type": { "const": "coordinate-decimal+lon-lat" },
         "location": { "$ref": "#/definitions/locationCoordinateDecimal" }
+      },
+      "required": ["location_type", "location"]
+    },
+    {
+      "properties": {
+        "location_type": { "const": "geojson" },
+        "location": { "$ref": "#/definitions/locationGeoJSON" }
       },
       "required": ["location_type", "location"]
     },
@@ -134,7 +147,7 @@
     "location_type": {
       "type": "string",
       "description": "Identifier for the location data format.",
-      "enum": ["coordinate-decimal+lon-lat", "geojson-point", "geojson-line", "geojson-polygon", "h3", "geohash", "wkt", "address", "scaledCoordinates"]
+      "enum": ["coordinate-decimal+lon-lat", "geojson", "geojson-point", "geojson-line", "geojson-polygon", "h3", "geohash", "wkt", "address", "scaledCoordinates"]
     },
     "locationCoordinateDecimal": {
       "description": "Location as a longitude, latitude array.",
@@ -204,20 +217,16 @@
       "type": "string",
       "description": "Schema reference using prefix notation (e.g., 'json:inline:', 'ipfs:cid:', 'eas:chain:', 'atproto:lexicon:')."
     },
-    "proof": {
-      "type": "object",
-      "description": "A cryptographic proof of the location claim.",
-      "properties": {
-        "stamp_types": {
-          "type": "string",
-          "description": "Identifier for the proof generation method."
-        },
-        "stamps": {
-          "type": "string",
-          "description": "The data required to verify the proof."
-        }
-      },
-      "required": ["stamp_types", "stamps"]
+    "stamp_type": {
+      "type": "string",
+      "description": "Identifier for the proof mechanism that produced the stamp.",
+      "minLength": 1,
+      "examples": ["proofmode", "trusted_hardware.gps.v1"]
+    },
+    "stamp": {
+      "type": "string",
+      "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
+      "minLength": 1
     }
   }
 }

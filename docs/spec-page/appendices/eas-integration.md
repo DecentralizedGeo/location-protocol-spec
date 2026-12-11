@@ -61,14 +61,31 @@ eas.connect(signer);
 
 An EAS schema defines the structure and data types for an attestation. For the Location Protocol, a schema must contain the four base fields, though it can be extended with composable fields for more complex use cases.
 
+The reference schema is **field-level**: each base field, and each composable field an application uses, is its own schema field. Indexers and explorers can then read every value directly, without decoding the attestation first.
+
 **1. Define the Schema String**
 
 A schema is defined as a comma-separated string of `type name` pairs. The base schema for the Location Protocol is:
 
 ```typescript
 const schemaString =
-  "string srs, string location_type, string location, uint8 lp_version";
+  "string lp_version, string srs, string location_type, string location";
 ```
+
+- `lp_version` is the semantic version string (e.g., `"1.0.0"`), as required by the [data model](../specification/data-model.md).
+- `location` is the payload's `location` value, serialized as JSON when it is not already a string (e.g., `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or a serialized GeoJSON geometry object for `geojson-point`).
+
+Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
+
+```typescript
+const extendedSchemaString =
+  "string lp_version, string srs, string location_type, string location, " +
+  "uint256 event_timestamp, string media_type, string media_data, " +
+  "string attributes, string stamp_type, string stamp";
+```
+
+!!! note "Alternative: single-payload schema"
+    An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register `"string locationPayload"`. Its value is the complete payload encoded per the [encoding guide](../implementation/encoding.md). The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.
 
 **2. Register the Schema**
 
@@ -86,7 +103,7 @@ const schemaRegistry = new SchemaRegistry(SCHEMA_REGISTRY_ADDRESS);
 schemaRegistry.connect(signer); // Use the same signer as before
 
 const schemaString =
-  "string srs, string location_type, string location, uint8 lp_version";
+  "string lp_version, string srs, string location_type, string location";
 const revocable = true; // Set to 'true' if attestations using this schema can be revoked
 
 const transaction = await schemaRegistry.register({
@@ -99,7 +116,10 @@ const newSchemaUID = await transaction.wait();
 console.log("New Schema UID:", newSchemaUID);
 ```
 
-After registration, the `schemaUID` can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. For example, the `schemaUID` for the base schema string above is `0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a`.
+After registration, the `schemaUID` can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. Register the schema once per network and pin its `schemaUID` in your application (see [Deployment and Best Practices](#deployment-and-best-practices)).
+
+!!! note "Legacy schema UID"
+    Earlier versions of this appendix used `"string srs, string location_type, string location, uint8 lp_version"`, registered as `0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a`. A `uint8` cannot hold the required semantic version string, so new integrations should not use that schema.
 
 ### Attestation Creation
 
@@ -114,15 +134,15 @@ import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
 
 // 1. Define the data payload matching the schema
 const locationPayload = [
+  { name: "lp_version", value: "1.0.0", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
-  { name: "location", value: "-103.771556, 44.967243", type: "string" },
-  { name: "lp_version", value: 1, type: "uint8" },
+  { name: "location", value: JSON.stringify([-103.771556, 44.967243]), type: "string" },
 ];
 
 // 2. Initialize the SchemaEncoder with the schema string
 const schemaEncoder = new SchemaEncoder(
-  "string srs, string location_type, string location, uint8 lp_version"
+  "string lp_version, string srs, string location_type, string location"
 );
 
 // 3. Encode the data
@@ -134,9 +154,8 @@ const encodedData = schemaEncoder.encodeData(locationPayload);
 With the encoded data and the `schemaUID`, you can create the attestation object and submit it using the `eas.attest` method. This creates an on-chain record and returns a unique `attestationUID` for the new attestation.
 
 ```typescript
-// The UID for the registered schema
-const schemaUID =
-  "0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a";
+// The UID returned when you registered the schema on this network
+const schemaUID = "YOUR_SCHEMA_UID";
 
 const tx = await eas.attest({
   schema: schemaUID,

@@ -24,6 +24,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates. Default order is longitude, latitude. |
+| `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
 | `geojson-polygon`         | A GeoJSON Polygon object representing a geographic boundary or area. The first and last positions are equivalent, and they MUST contain identical values; their representation SHOULD also be identical. |
@@ -35,6 +36,16 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 !!! note
     All geojson location types must conform to the GeoJSON specification defined in [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946).
+
+`geojson` and the shape-specific types (`geojson-point`, `geojson-line`, `geojson-polygon`) are equally valid. Use a shape-specific type when consumers should be able to filter by shape without reading `location`. Use `geojson` when the shape varies or is decided at runtime. For `geojson`, validators MUST read the geometry's `type` member and validate `location` against that geometry type.
+
+### Axis Order
+
+Coordinate order is fixed by the `location_type`, and the `srs` does not change it:
+
+- `coordinate-decimal+lon-lat` and all geojson location types MUST list coordinates as longitude, then latitude. For GeoJSON this follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
+- Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
+- If such a payload declares an SRS whose authority axis order is latitude/longitude (for example EPSG:4326), parsers MUST still read the coordinates as longitude, latitude. They SHOULD report a warning, not swap the values.
 
 
 ### Usage Examples
@@ -51,6 +62,22 @@ Represents a single geographic point using decimal degrees.
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]
+}
+```
+
+#### `geojson`
+
+Represents any supported GeoJSON geometry. The geometry's `type` member (here, `Point`) determines how `location` is validated.
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  "location_type": "geojson",
+  "location": {
+    "type": "Point",
+    "coordinates": [-103.771556, 44.967243]
+  }
 }
 ```
 
