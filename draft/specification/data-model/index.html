@@ -1188,7 +1188,8 @@
 <li><strong>Type</strong>: <code>string | number[] | object</code></li>
 <li><strong>Constraints</strong>:</li>
 <li>This field is <strong>required</strong>.</li>
-<li>The data structure MUST be valid according to the format specified by <code>location_type</code>. For example, if <code>location_type</code> is <code>geojson</code>, this field must contain a valid GeoJSON Geometry Object as defined in RFC 7946.</li>
+<li>The data structure MUST be valid according to the format specified by <code>location_type</code>. For example, if <code>location_type</code> is <code>geojson</code>, this field must contain a GeoJSON <code>Point</code>, <code>LineString</code>, or <code>Polygon</code> geometry object as defined in RFC 7946.</li>
+<li>Coordinate order comes from <code>location_type</code> for GeoJSON and <code>coordinate-decimal</code> types, and from <code>srs</code> for <code>wkt</code>. See <a href="../location-types/#axis-order">Axis Order</a>.</li>
 </ul>
 <h3 id="schema-definitions">Schema Definitions</h3>
 <p>The formal structure of the base data model is defined below in both JSON formats.</p>

@@ -1529,6 +1529,7 @@
 <p>Once encoded, the payload can be submitted as an attestation. The Ethereum Attestation Service (EAS) is the reference implementation for this process.</p>
 <h3 id="eas-sdk-javascripttypescript">EAS SDK (JavaScript/TypeScript)</h3>
 <p>The EAS SDK simplifies interaction with the EAS smart contracts. This example demonstrates creating an off-chain attestation, which is gas-efficient as it only stores a hash on-chain.</p>
+<p>It uses the single-payload schema (<code>string locationPayload</code>), which is the alternative to the field-level <a href="../../appendices/eas-integration/#schema-registration">reference schema</a>. The Solidity example below uses the same single-payload form.</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">EAS</span><span class="p">,</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nx">Offchain</span><span class="p">,</span>

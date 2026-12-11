@@ -1231,7 +1231,7 @@
 <ol>
 <li><strong>Start with a GeoJSON Feature</strong>: Begin with a standard GeoJSON <code>Feature</code> object, which contains <code>geometry</code> and <code>properties</code>.</li>
 <li><strong>Initialize Location Protocol Payload</strong>: Create a new Location Protocol payload structure.</li>
-<li><strong>Set <code>location_type</code></strong>: Set the <code>location_type</code> field to <code>"geojson-point"</code> to indicate the format of the location data.</li>
+<li><strong>Set <code>location_type</code></strong>: Set the <code>location_type</code> field to the type matching the geometry (<code>"geojson-point"</code>, <code>"geojson-line"</code>, or <code>"geojson-polygon"</code>), or to <code>"geojson"</code> when converting features of mixed or unknown geometry type.</li>
 <li><strong>Assign Geometry</strong>: Copy the entire <code>geometry</code> object from the GeoJSON <code>Feature</code> into the <code>location</code> field of the protocol payload.</li>
 <li><strong>Assign Properties</strong>: Copy the <code>properties</code> object from the GeoJSON <code>Feature</code> into a suitable composable field, such as <code>metadata</code>, within the Location Protocol payload.</li>
 <li><strong>Set Spatial Reference System (<code>srs</code>)</strong>: Set the <code>srs</code> field to <code>"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</code>. According to RFC 7946, GeoJSON coordinates are always in the World Geodetic System 1984 (WGS 84), and this URI specifically denotes WGS 84 with longitude, latitude coordinate order.</li>
@@ -1274,7 +1274,7 @@
     A --&gt; C{Extract properties};
     B --&gt; D[LP 'location' field];
     C --&gt; E[LP 'metadata' field];
-    F[Set LP 'location_type' = 'geojson-point'] --&gt; G{Construct Location Protocol Payload};
+    F[Set LP 'location_type' = 'geojson' or 'geojson-point' etc.] --&gt; G{Construct Location Protocol Payload};
     D --&gt; G;
     E --&gt; G;
     H[Set LP 'srs' = 'http://www.opengis.net/def/crs/OGC/1.3/CRS84'] --&gt; G;</code></pre>
@@ -1308,7 +1308,7 @@
 </table>
 <ul>
 <li><strong>GeoJSON</strong>: Fully supports encapsulating <code>geometry</code> and <code>properties</code> objects. The <code>crs</code> member was removed from the GeoJSON spec, but the Location Protocol's <code>srs</code> field provides explicit support for coordinate system definition.</li>
-<li><strong>EPSG</strong>: Fully supported via the <code>srs</code> field to define the coordinate reference system for any <code>location_type</code>, ensuring unambiguous spatial context.</li>
+<li><strong>EPSG</strong>: Supported via the <code>srs</code> field, which identifies the coordinate reference system for any <code>location_type</code>. For GeoJSON location types the <code>srs</code> does not change coordinate order; the <code>location_type</code> fixes it (see <a href="../../specification/location-types/#axis-order">Axis Order</a>).</li>
 </ul>
 <h3 id="compatibility-and-best-practices">Compatibility and Best Practices</h3>
 <p>When integrating the Location Protocol with systems that consume GeoJSON, adhere to the following notes to ensure compatibility.</p>
