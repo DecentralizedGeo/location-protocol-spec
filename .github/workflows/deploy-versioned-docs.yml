@@ -1,0 +1,75 @@
+# Publishes the spec site for a release tag into its own version folder on the
+# gh-pages branch, using Zensical's fork of mike. Netlify serves gh-pages.
+#
+#   tag v0.2.0-rc.1 -> folder 0.2, dropdown title "0.2.0-rc.1"
+#   tag v0.2.1      -> folder 0.2 (overwritten), title "0.2.1"
+#   tag v0.3.0      -> folder 0.3, and "latest" moves to 0.3
+#
+# The "latest" alias only moves when the tag's minor version is the highest
+# one published, so patching an old line (e.g. v0.1.1) never steals "latest".
+name: Deploy versioned docs
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+      - "[0-9]*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Fetch gh-pages branch
+        run: git fetch origin gh-pages:gh-pages || echo "gh-pages does not exist yet"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install --no-interaction --no-ansi
+
+      - name: Configure git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Work out version folder and title
+        id: ver
+        run: |
+          title="${GITHUB_REF_NAME#v}"
+          minor="$(echo "$title" | cut -d. -f1,2)"
+          existing="$(poetry run mike list --json | python -c 'import json,sys; print("\n".join(v["version"] for v in json.load(sys.stdin)))' || true)"
+          # Only numbered versions count; "draft" would otherwise sort highest.
+          highest="$(printf '%s\n%s\n' "$existing" "$minor" | grep -E '^[0-9]+(\.[0-9]+)*$' | sort -V | tail -n1)"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "minor=$minor" >> "$GITHUB_OUTPUT"
+          if [ "$minor" = "$highest" ]; then
+            echo "aliases=latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "aliases=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Deploying $GITHUB_REF_NAME to folder $minor (title $title); highest published minor: $highest"
+
+      - name: Deploy with mike
+        run: |
+          poetry run mike deploy --push --update-aliases --alias-type redirect \
+            --title "${{ steps.ver.outputs.title }}" \
+            "${{ steps.ver.outputs.minor }}" ${{ steps.ver.outputs.aliases }}
+
+      - name: Point the site root at latest
+        if: steps.ver.outputs.aliases == 'latest'
+        run: poetry run mike set-default --push latest
