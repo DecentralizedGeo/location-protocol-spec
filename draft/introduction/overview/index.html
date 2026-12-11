@@ -1113,13 +1113,13 @@
   <h1>Overview</h1>
 
 <h2 id="protocol-overview">Protocol Overview</h2>
-<p>The Location Protocol provides a standardized framework for creating, sharing, and verifying spatial information across diverse digital systems. It is designed to make structured, signed spatial data as easy to exchange as JSON, bridging traditional geospatial practices with the principles of the decentralized web.</p>
-<p>The protocol's core artifact is the <strong>Location Protocol (LP) Payload</strong>, a self-contained, digitally signed unit of spatial data. Each record functions like a portable and cryptographically verifiable entry in a geospatial database. These records can serve two main purposes:</p>
+<p>The Location Protocol provides a standardized framework for creating, sharing, and verifying spatial information across diverse digital systems. It is designed to make structured, verifiable spatial data as easy to exchange as JSON, bridging traditional geospatial practices with the principles of the decentralized web.</p>
+<p>The protocol's core artifact is the <strong>Location Protocol (LP) Payload</strong>, a self-contained, portable unit of spatial data that can be digitally signed. Each record functions like an entry in a geospatial database. These records can serve two main purposes:</p>
 <ul>
 <li><strong>Descriptive Records</strong>: Simply describe a place, boundary, or asset with geographic data.</li>
 <li><strong>Claim-based Records</strong>: Make a verifiable assertion, such as "I was at this location at this specific time".</li>
 </ul>
-<p>All records are signed to guarantee their integrity and authorship. When necessary, a record can be enhanced with <strong>Location Proofs</strong>—additional cryptographic evidence or sensor data that allows others to assess the accuracy and trustworthiness of a claim. This structure enables both people and automated systems to evaluate what a record asserts, who authored it, whether it has been tampered with, and ultimately, whether it should be believed.</p>
+<p>Signing is optional. A record can be signed to guarantee its integrity and authorship, and signed records can be verified by anyone. Unsigned records are equally valid payloads. When necessary, a record can be enhanced with <strong>Location Proofs</strong>—additional cryptographic evidence or sensor data that allows others to assess the accuracy and trustworthiness of a claim. This structure enables both people and automated systems to evaluate what a record asserts, who authored it, whether it has been tampered with, and ultimately, whether it should be believed.</p>
 <h3 id="guiding-principles">Guiding Principles</h3>
 <p>The philosophy of the Location Protocol is rooted in the vision for a decentralized geospatial web, emphasizing three core principles: Open, Durable, and Opt-in.</p>
 <table>
