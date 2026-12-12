@@ -206,7 +206,7 @@ console.log("Decoded Data:", decodedData);
 
 ### Off-chain Attestations
 
-An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. It costs no gas to create, and whoever holds it can verify it without a blockchain connection or an EAS service. It is the signature layer referred to in [Verification Procedures](../implementation/encoding.md#verification-procedures).
+An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. It is the signature layer referred to in [Verification Procedures](../implementation/encoding.md#verification-procedures).
 
 #### Structure
 

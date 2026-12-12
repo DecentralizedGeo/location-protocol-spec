@@ -169,7 +169,7 @@ Once encoded, the payload can be submitted as an attestation. The Ethereum Attes
 
 ### EAS SDK (JavaScript/TypeScript)
 
-The EAS SDK simplifies interaction with the EAS smart contracts. This example demonstrates creating an off-chain attestation, which is signed but not submitted on-chain, so it costs no gas. See [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations) for its structure and how to verify it.
+The EAS SDK simplifies interaction with the EAS smart contracts. This example demonstrates creating an off-chain attestation, which is signed but not submitted on-chain. See [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations) for its structure and how to verify it.
 
 It uses the single-payload schema (`string locationPayload`), which is the alternative to the field-level [reference schema](../appendices/eas-integration.md#schema-registration). The Solidity example below uses the same single-payload form.
 
