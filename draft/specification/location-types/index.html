@@ -629,6 +629,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#coordinate-decimallat-lon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>coordinate-decimal+lat-lon</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#geojson" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -666,6 +677,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>geojson-polygon</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#h3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>h3</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#geohash" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>geohash</code>
       </span>
     </span>
   </a>
@@ -1139,6 +1172,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#coordinate-decimallat-lon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>coordinate-decimal+lat-lon</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#geojson" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1176,6 +1220,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>geojson-polygon</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#h3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>h3</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#geohash" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>geohash</code>
       </span>
     </span>
   </a>
@@ -1307,6 +1373,10 @@
 <td style="text-align: left;">A pair of decimal degree coordinates, always longitude then latitude (see <a href="#axis-order">Axis Order</a>).</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>coordinate-decimal+lat-lon</code></td>
+<td style="text-align: left;">A pair of decimal degree coordinates, always latitude then longitude (see <a href="#axis-order">Axis Order</a>).</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>geojson</code></td>
 <td style="text-align: left;">Any supported GeoJSON Geometry object (<code>Point</code>, <code>LineString</code>, or <code>Polygon</code>). The geometry's own <code>type</code> member identifies its shape.</td>
 </tr>
@@ -1340,7 +1410,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>scaledCoordinates</code></td>
-<td style="text-align: left;">A scaled integer representation of coordinate pairs, representing points, lines, or polygons.</td>
+<td style="text-align: left;">A scaled integer representation of coordinate pairs, representing points, lines, or polygons. <code>x</code> is always longitude or easting (see <a href="#axis-order">Axis Order</a>).</td>
 </tr>
 </tbody>
 </table>
@@ -1350,13 +1420,16 @@
 </div>
 <p><code>geojson</code> and the shape-specific types (<code>geojson-point</code>, <code>geojson-line</code>, <code>geojson-polygon</code>) are equally valid. Use a shape-specific type when consumers should be able to filter by shape without reading <code>location</code>. Use <code>geojson</code> when the shape varies or is decided at runtime. For <code>geojson</code>, validators MUST read the geometry's <code>type</code> member and validate <code>location</code> against that geometry type.</p>
 <h3 id="axis-order">Axis Order</h3>
-<p>Which coordinate comes first depends on the location type. Most types fix their own order. <code>wkt</code> takes its order from the <code>srs</code>.</p>
-<p><strong>Types that fix their order.</strong> For <code>coordinate-decimal+lon-lat</code> and all geojson location types, the <code>srs</code> does not change coordinate order:</p>
+<p>Which coordinate comes first depends on the location type. Most types fix their own order. <code>wkt</code> takes its order from the <code>srs</code>. <code>h3</code>, <code>geohash</code> and <code>address</code> values hold no coordinates, so the <code>srs</code> does not affect how they are read.</p>
+<p><strong>Types that fix their order.</strong> For the <code>coordinate-decimal</code> types, all geojson location types and <code>scaledCoordinates</code>, the <code>srs</code> does not change coordinate order:</p>
 <ul>
 <li><code>coordinate-decimal+lon-lat</code> MUST list longitude, then latitude, in decimal degrees.</li>
+<li><code>coordinate-decimal+lat-lon</code> MUST list latitude, then longitude, in decimal degrees.</li>
 <li>All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows <a href="https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1">RFC 7946 §3.1.1</a>.</li>
-<li>Payloads using these types SHOULD declare the CRS84 identifier (<code>http://www.opengis.net/def/crs/OGC/1.3/CRS84</code> or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared <code>srs</code> matches the coordinates.</li>
-<li>If the authority axis order of the declared <code>srs</code> differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the <code>srs</code>.</li>
+<li>A <code>scaledCoordinates</code> value names its members instead of ordering them. <code>x</code> MUST hold the longitude, or for a projected SRS the easting; <code>y</code> MUST hold the latitude, or the northing. This holds whatever the axis order of the <code>srs</code>.</li>
+<li>Payloads using <code>coordinate-decimal+lon-lat</code> or a geojson location type SHOULD declare the CRS84 identifier (<code>http://www.opengis.net/def/crs/OGC/1.3/CRS84</code> or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared <code>srs</code> matches the coordinates.</li>
+<li>Payloads using <code>coordinate-decimal+lat-lon</code> SHOULD declare the EPSG:4326 identifier (<code>http://www.opengis.net/def/crs/EPSG/0/4326</code> or its URN form). It is WGS 84 with latitude/longitude axis order, so the declared <code>srs</code> matches the coordinates.</li>
+<li>If the authority axis order of the declared <code>srs</code> differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type, or CRS84 with <code>coordinate-decimal+lat-lon</code>), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the <code>srs</code>.</li>
 <li>A <code>coordinate-decimal</code> value is always in degrees. If the declared <code>srs</code> is projected, it contradicts the type, and parsers SHOULD report a warning.</li>
 </ul>
 <p><strong><code>wkt</code>.</strong> A WKT value carries no axis order of its own, so it is read in the axis order its <code>srs</code> defines:</p>
@@ -1364,6 +1437,15 @@
 <li>Under EPSG:4326, in any of its forms: latitude, then longitude.</li>
 <li>Under CRS84, in any of its forms: longitude, then latitude.</li>
 <li>Under a projected <code>srs</code>: the order its authority defines, for example easting, then northing, for EPSG:3857 and the WGS 84 UTM zones.</li>
+</ul>
+<p><strong><code>h3</code>, <code>geohash</code> and <code>address</code>.</strong> These values hold no coordinates, so the <code>srs</code> does not change how they are read:</p>
+<ul>
+<li>An <code>h3</code> or <code>geohash</code> value names a cell of a grid that its encoding ties to WGS 84 latitude and longitude. It identifies the same cell whatever the <code>srs</code> says.</li>
+<li>An <code>address</code> value is text and has no reference system.</li>
+<li>The <code>srs</code> field is still required. Payloads using these types SHOULD declare the CRS84 identifier (<code>http://www.opengis.net/def/crs/OGC/1.3/CRS84</code> or its URN form).</li>
+<li>Parsers MUST NOT use the <code>srs</code> to interpret, transform or reorder these values. Any value that is valid for the <code>srs</code> field is acceptable with these types, and parsers MUST NOT reject a payload because that value is not a WGS 84 identifier.</li>
+<li>Parsers MAY report a warning when one of these types declares an <code>srs</code> that is not a WGS 84 geographic one, such as a projected <code>srs</code> with an <code>h3</code> value. It is likely a mistake by the writer, but it does not change how the value is read.</li>
+<li>A geometry derived from an <code>h3</code> or <code>geohash</code> cell, such as its boundary, is in WGS 84 whatever the <code>srs</code> says.</li>
 </ul>
 <p>A consumer may store or serve coordinates in one fixed order, such as longitude first, after reading them. That reorders the stored result, not how the value is read.</p>
 <h3 id="usage-examples">Usage Examples</h3>
@@ -1377,64 +1459,91 @@
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </span></code></pre></div>
-<h4 id="geojson"><code>geojson</code></h4>
-<p>Represents any supported GeoJSON geometry. The geometry's <code>type</code> member (here, <code>Point</code>) determines how <code>location</code> is validated.</p>
+<h4 id="coordinate-decimallat-lon"><code>coordinate-decimal+lat-lon</code></h4>
+<p>Represents a single geographic point using decimal degrees, latitude first. This is the same point as the example above.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson"</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Point"</span><span class="p">,</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/EPSG/0/4326"</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"coordinate-decimal+lat-lon"</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">44.967243</span><span class="p">,</span><span class="w"> </span><span class="mf">-103.771556</span><span class="p">]</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
 </span></code></pre></div>
-<h4 id="geojson-point"><code>geojson-point</code></h4>
-<p>Represents a single geographic point using a GeoJSON Point object.</p>
+<h4 id="geojson"><code>geojson</code></h4>
+<p>Represents any supported GeoJSON geometry. The geometry's <code>type</code> member (here, <code>Point</code>) determines how <code>location</code> is validated.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-point"</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson"</span><span class="p">,</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Point"</span><span class="p">,</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<h4 id="geojson-line"><code>geojson-line</code></h4>
-<p>Represents a linear geographic feature using a GeoJSON LineString object.</p>
+<h4 id="geojson-point"><code>geojson-point</code></h4>
+<p>Represents a single geographic point using a GeoJSON Point object.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-line"</span><span class="p">,</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-point"</span><span class="p">,</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LineString"</span><span class="p">,</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">]</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Point"</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<h4 id="geojson-polygon"><code>geojson-polygon</code></h4>
-<p>Represents a geographic boundary or area using a GeoJSON Polygon object.</p>
+<h4 id="geojson-line"><code>geojson-line</code></h4>
+<p>Represents a linear geographic feature using a GeoJSON LineString object.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-polygon"</span><span class="p">,</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-line"</span><span class="p">,</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Polygon"</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LineString"</span><span class="p">,</span>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="p">[</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">],</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">],</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">      </span><span class="p">]</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="p">}</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">      </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">]</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">}</span>
+</span></code></pre></div>
+<h4 id="geojson-polygon"><code>geojson-polygon</code></h4>
+<p>Represents a geographic boundary or area using a GeoJSON Polygon object.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geojson-polygon"</span><span class="p">,</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Polygon"</span><span class="p">,</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">      </span><span class="p">[</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">],</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.977243</span><span class="p">],</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.761556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">],</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">        </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">      </span><span class="p">]</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="p">}</span>
+</span></code></pre></div>
+<h4 id="h3"><code>h3</code></h4>
+<p>Represents a hexagonal cell of the H3 grid by its index. The <code>srs</code> does not change which cell the index names (see <a href="#axis-order">Axis Order</a>).</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"h3"</span><span class="p">,</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="s2">"8928308280fffff"</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<h4 id="geohash"><code>geohash</code></h4>
+<p>Represents a rectangular cell by its Geohash string. As with <code>h3</code>, the <code>srs</code> does not change which cell it names.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geohash"</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9q8yyk8ytpxr"</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="extensibility-and-versioning">Extensibility and Versioning</h3>
 <p>The protocol's extensibility allows developers to define and use custom location types for specific use cases. However, for broad interoperability, it is highly recommended to register new types.</p>

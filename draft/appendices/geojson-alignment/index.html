@@ -1305,7 +1305,7 @@
 </table>
 <ul>
 <li><strong>GeoJSON</strong>: Fully supports encapsulating <code>geometry</code> and <code>properties</code> objects. The <code>crs</code> member was removed from the GeoJSON spec, but the Location Protocol's <code>srs</code> field provides explicit support for coordinate system definition.</li>
-<li><strong>EPSG</strong>: Supported via the <code>srs</code> field, which identifies the coordinate reference system for any <code>location_type</code>. For GeoJSON location types the <code>srs</code> does not change coordinate order; the <code>location_type</code> fixes it (see <a href="../../specification/location-types/#axis-order">Axis Order</a>).</li>
+<li><strong>EPSG</strong>: Supported via the <code>srs</code> field, which identifies the coordinate reference system for any <code>location_type</code> that holds coordinates. For GeoJSON location types the <code>srs</code> does not change coordinate order; the <code>location_type</code> fixes it (see <a href="../../specification/location-types/#axis-order">Axis Order</a>).</li>
 </ul>
 <h3 id="compatibility-and-best-practices">Compatibility and Best Practices</h3>
 <p>When integrating the Location Protocol with systems that consume GeoJSON, adhere to the following notes to ensure compatibility.</p>
