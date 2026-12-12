@@ -51,7 +51,7 @@ Payload integrity and authenticity are verified using cryptographic hashing and 
 A cryptographic hash serves as a unique and fixed-size fingerprint of the payload.
 
 - **Procedure**: The hash is generated from the deterministic CBOR binary data (result of Step 3 in the encoding process).
-- **Algorithm**: SHA-256, following [NIST best practices](https://csrc.nist.gov/projects/hash-functions). Signature schemes layered on top, such as EAS/EIP-712, may internally use their own digest (Keccak-256); that is defined by the attestation layer, not by Location Protocol payload hashing.
+- **Algorithm**: SHA-256, following [NIST best practices](https://csrc.nist.gov/projects/hash-functions). Signature schemes layered on top, such as EAS/EIP-712, may internally use their own digest (Keccak-256); that is defined by the attestation layer (for EAS, see [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations)), not by Location Protocol payload hashing.
 
 > **Pseudocode: Hashing** > `payload_hash = SHA256(canonical_cbor_payload)`
 
