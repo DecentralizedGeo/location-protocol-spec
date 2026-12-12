@@ -252,7 +252,11 @@ EIP-712 defines how integers are signed, but not how they are written in JSON. E
 | `message.expirationTime` | string, e.g. `"0"` | number or string |
 | `message.version` | number, e.g. `2` | number |
 
-- **Writing:** implementations SHOULD write `chainId`, `time` and `expirationTime` as strings of decimal digits, and MUST NOT write any of them as a JSON number greater than 2<sup>53</sup> − 1, the largest integer every JSON parser holds exactly. Implementations MUST write `message.version` as a JSON number: it selects the envelope format, and EAS rejects an attestation whose `version` is a string.
+- **Writing:** implementations SHOULD write `chainId`, `time` and `expirationTime` as strings of decimal digits, and MUST NOT write any of them as a JSON number greater than 2<sup>53</sup>
+
+> The standard as defined in [RFC 8259 §6](https://www.rfc-editor.org/rfc/rfc8259#section-6)
+
+- Implementations MUST write `message.version` as a JSON number: it selects the envelope format, and EAS rejects an attestation whose `version` is a string.
 - **Reading:** verifiers MUST accept `chainId`, `time` and `expirationTime` either as a JSON number or as a string of decimal digits, and MUST convert them to integers before any comparison, hashing or signature check.
 
 The two forms give the same signature and the same UID, because both are computed from the integer value, not from the JSON text.
@@ -280,7 +284,7 @@ Version 1 envelopes leave out `salt` (row 10). Legacy envelopes also leave out `
 #### Creating an Off-chain Attestation
 
 1. Encode the Location Payload into `data` with the registered schema, as in [Attestation Creation](#attestation-creation).
-2. Build the `message`: version `2`, a new random `salt`, `time` set to the current time, and the `recipient`.
+2. Build the `message` with every field in the `message` table under [Structure](#structure). Set `version` to `2`, `time` to the current time, and `salt` to 32 new random bytes.
 3. Sign the EIP-712 typed data with the attester's key, for example with `eth_signTypedData_v4` or the EAS SDK's `signOffchainAttestation` (see the [EAS SDK example](../implementation/examples.md#eas-sdk-javascripttypescript)).
 4. Compute the `uid` as described in [Computing the UID](#computing-the-uid), and write the envelope as JSON, following [Integer Fields in JSON](#integer-fields-in-json).
 
