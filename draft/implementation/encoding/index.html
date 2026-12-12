@@ -1186,7 +1186,7 @@ The Location Protocol does not define a mandatory maximum payload size. However,
 A cryptographic hash serves as a unique and fixed-size fingerprint of the payload.</p>
 <ul>
 <li><strong>Procedure</strong>: The hash is generated from the deterministic CBOR binary data (result of Step 3 in the encoding process).</li>
-<li><strong>Algorithm</strong>: SHA-256, following <a href="https://csrc.nist.gov/projects/hash-functions">NIST best practices</a>. Signature schemes layered on top, such as EAS/EIP-712, may internally use their own digest (Keccak-256); that is defined by the attestation layer, not by Location Protocol payload hashing.</li>
+<li><strong>Algorithm</strong>: SHA-256, following <a href="https://csrc.nist.gov/projects/hash-functions">NIST best practices</a>. Signature schemes layered on top, such as EAS/EIP-712, may internally use their own digest (Keccak-256); that is defined by the attestation layer (for EAS, see <a href="../../appendices/eas-integration/#off-chain-attestations">Off-chain Attestations</a>), not by Location Protocol payload hashing.</li>
 </ul>
 <blockquote>
 <p><strong>Pseudocode: Hashing</strong> &gt; <code>payload_hash = SHA256(canonical_cbor_payload)</code></p>
