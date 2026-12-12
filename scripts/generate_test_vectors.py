@@ -44,6 +44,7 @@ EXAMPLES_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "examples.m
 LP_VERSION = "1.0.0"
 CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
 CRS84_URN = "urn:ogc:def:crs:OGC:1.3:CRS84"
+EPSG_4326 = "http://www.opengis.net/def/crs/EPSG/0/4326"
 
 # Spec sample content identifiers (docs/spec-page/specification/composable-fields.md).
 SAMPLE_CID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
@@ -109,6 +110,13 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         "srs-urn-form",
         "The URN form of the CRS84 identifier in srs, a longer text string than the HTTP form.",
         payload("coordinate-decimal+lon-lat", [-74.006, 40.7128], srs=CRS84_URN),
+    ),
+    (
+        "coordinate-decimal-lat-lon",
+        "coordinate-decimal+lat-lon: the point from coordinate-decimal-minimal with latitude "
+        "first, under the EPSG:4326 identifier, whose axis order is also latitude, longitude. "
+        "The array is encoded in payload order; an encoder must not reorder it.",
+        payload("coordinate-decimal+lat-lon", [40.7128, -74.006], srs=EPSG_4326),
     ),
     (
         "geojson-point-elevation",

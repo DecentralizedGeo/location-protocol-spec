@@ -70,6 +70,13 @@
     },
     {
       "properties": {
+        "location_type": { "const": "coordinate-decimal+lat-lon" },
+        "location": { "$ref": "#/definitions/locationCoordinateDecimal" }
+      },
+      "required": ["location_type", "location"]
+    },
+    {
+      "properties": {
         "location_type": { "const": "geojson" },
         "location": { "$ref": "#/definitions/locationGeoJSON" }
       },
@@ -154,10 +161,10 @@
     "location_type": {
       "type": "string",
       "description": "Identifier for the location data format.",
-      "enum": ["coordinate-decimal+lon-lat", "geojson", "geojson-point", "geojson-line", "geojson-polygon", "h3", "geohash", "wkt", "address", "scaledCoordinates"]
+      "enum": ["coordinate-decimal+lon-lat", "coordinate-decimal+lat-lon", "geojson", "geojson-point", "geojson-line", "geojson-polygon", "h3", "geohash", "wkt", "address", "scaledCoordinates"]
     },
     "locationCoordinateDecimal": {
-      "description": "Location as a longitude, latitude array.",
+      "description": "Location as an array of two decimal-degree numbers. The location_type sets their order: longitude, latitude for coordinate-decimal+lon-lat; latitude, longitude for coordinate-decimal+lat-lon.",
       "type": "array",
       "items": { "type": "number" },
       "minItems": 2,

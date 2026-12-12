@@ -62,6 +62,23 @@
       "sha256": "139409b1ba1fe5998b28fced0c2effbd87ce208c8f5d6f69dfa0b44bbba7f9cb"
     },
     {
+      "id": "coordinate-decimal-lat-lon",
+      "description": "coordinate-decimal+lat-lon: the point from coordinate-decimal-minimal with latitude first, under the EPSG:4326 identifier, whose axis order is also latitude, longitude. The array is encoded in payload order; an encoder must not reorder it.",
+      "payload": {
+        "lp_version": "1.0.0",
+        "srs": "http://www.opengis.net/def/crs/EPSG/0/4326",
+        "location_type": "coordinate-decimal+lat-lon",
+        "location": [
+          40.7128,
+          -74.006
+        ]
+      },
+      "canonical_json": "{\"location\":[40.7128,-74.006],\"location_type\":\"coordinate-decimal+lat-lon\",\"lp_version\":\"1.0.0\",\"srs\":\"http://www.opengis.net/def/crs/EPSG/0/4326\"}",
+      "cbor_hex": "a463737273782a687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f455053472f302f34333236686c6f636174696f6e82fb40445b3d07c84b5efbc05280624dd2f1aa6a6c705f76657273696f6e65312e302e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c61742d6c6f6e",
+      "base64url": "pGNzcnN4Kmh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9FUFNHLzAvNDMyNmhsb2NhdGlvboL7QERbPQfIS177wFKAYk3S8apqbHBfdmVyc2lvbmUxLjAuMG1sb2NhdGlvbl90eXBleBpjb29yZGluYXRlLWRlY2ltYWwrbGF0LWxvbg",
+      "sha256": "1c4253efb1ac91c0f443ec1c6cf1efbc0565cc73e024ec224d5d1fe1bbc70813"
+    },
+    {
       "id": "geojson-point-elevation",
       "description": "GeoJSON Point whose position has three elements (longitude, latitude, elevation in metres). The array header is 0x83.",
       "payload": {

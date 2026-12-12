@@ -19,8 +19,9 @@ docs/spec-page/implementation/examples.md must equal the vector
 ``coordinate-decimal-minimal``.
 
 It also runs a small set of must-reject payloads through the schema, which
-locks in the H3, geohash and srs patterns: each is a valid control payload with
-one field broken, and the control itself must still validate. For srs it also
+locks in the H3, geohash and srs patterns and the shape of a
+coordinate-decimal+lat-lon value: each is a valid control payload with one
+field broken, and the control itself must still validate. For srs it also
 checks a list of identifiers that must stay valid, so the pattern cannot be
 tightened to OGC identifiers only without failing here.
 
@@ -92,6 +93,9 @@ MUST_REJECT = [
     ("geohash-empty", "geohash", "", "9q8yyk8ytpxrb"),
     ("geohash-invalid-char-a", "geohash", "9q8yyk8ytpxa", "9q8yyk8ytpxr"),
     ("geohash-uppercase", "geohash", "9Q8YYK8YTPXR", "9q8yyk8ytpxr"),
+    ("lat-lon-text-pair", "coordinate-decimal+lat-lon", "40.7128, -74.006", [40.7128, -74.006]),
+    ("lat-lon-three-numbers", "coordinate-decimal+lat-lon", [40.7128, -74.006, 10.5], [40.7128, -74.006]),
+    ("lat-lon-string-numbers", "coordinate-decimal+lat-lon", ["40.7128", "-74.006"], [40.7128, -74.006]),
 ]
 
 

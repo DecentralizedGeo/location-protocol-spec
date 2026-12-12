@@ -24,6 +24,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates, always longitude then latitude (see [Axis Order](#axis-order)). |
+| `coordinate-decimal+lat-lon`        | A pair of decimal degree coordinates, always latitude then longitude (see [Axis Order](#axis-order)). |
 | `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
@@ -43,12 +44,14 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`.
 
-**Types that fix their order.** For `coordinate-decimal+lon-lat` and all geojson location types, the `srs` does not change coordinate order:
+**Types that fix their order.** For the `coordinate-decimal` types and all geojson location types, the `srs` does not change coordinate order:
 
 - `coordinate-decimal+lon-lat` MUST list longitude, then latitude, in decimal degrees.
+- `coordinate-decimal+lat-lon` MUST list latitude, then longitude, in decimal degrees.
 - All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
-- Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
-- If the authority axis order of the declared `srs` differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the `srs`.
+- Payloads using `coordinate-decimal+lon-lat` or a geojson location type SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
+- Payloads using `coordinate-decimal+lat-lon` SHOULD declare the EPSG:4326 identifier (`http://www.opengis.net/def/crs/EPSG/0/4326` or its URN form). It is WGS 84 with latitude/longitude axis order, so the declared `srs` matches the coordinates.
+- If the authority axis order of the declared `srs` differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type, or CRS84 with `coordinate-decimal+lat-lon`), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the `srs`.
 - A `coordinate-decimal` value is always in degrees. If the declared `srs` is projected, it contradicts the type, and parsers SHOULD report a warning.
 
 **`wkt`.** A WKT value carries no axis order of its own, so it is read in the axis order its `srs` defines:
@@ -74,6 +77,19 @@ Represents a single geographic point using decimal degrees.
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]
+}
+```
+
+#### `coordinate-decimal+lat-lon`
+
+Represents a single geographic point using decimal degrees, latitude first. This is the same point as the example above.
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/EPSG/0/4326",
+  "location_type": "coordinate-decimal+lat-lon",
+  "location": [44.967243, -103.771556]
 }
 ```
 

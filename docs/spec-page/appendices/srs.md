@@ -75,7 +75,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON and `coordinate-decimal` types fix their own order: longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. See [Axis Order](../specification/location-types.md#axis-order).
+**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON and `coordinate-decimal` types fix their own order. GeoJSON types and `coordinate-decimal+lon-lat` list longitude, then latitude (or easting, then northing, for a GeoJSON type under a projected SRS), in alignment with the GeoJSON specification. `coordinate-decimal+lat-lon` lists latitude, then longitude. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -138,6 +138,7 @@ type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
 // The order each type fixes. `wkt` is absent: its order comes from the srs.
 const typeAxisOrder: Record<string, AxisOrder> = {
   "coordinate-decimal+lon-lat": "x-first",
+  "coordinate-decimal+lat-lon": "y-first",
   "geojson": "x-first",
   "geojson-point": "x-first",
   "geojson-line": "x-first",
