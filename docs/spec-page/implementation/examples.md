@@ -306,7 +306,7 @@ const ajv = new Ajv();
 const locationProtocolSchema = {
   type: "object",
   properties: {
-    lp_version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+    lp_version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+(?![\\s\\S])" },
     srs: { type: "string" },
     location_type: { type: "string" },
     location: {}, // Can be an array, object, or string depending on location_type

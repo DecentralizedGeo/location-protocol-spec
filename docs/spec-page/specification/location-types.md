@@ -33,7 +33,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 | `geohash`                   | A Geohash string representing a geographic bounding box.                                                                                             |
 | `wkt`                       | A Well-Known Text (WKT) representation of a geometric object, read in the axis order its `srs` defines (see [Axis Order](#axis-order)). |
 | `address`                   | A standard mailing or street address.                                                                                                                |
-| `scaledCoordinates`         | A scaled integer representation of coordinate pairs, representing points, lines, or polygons.                                                        |
+| `scaledCoordinates`         | A scaled integer representation of coordinate pairs, representing points, lines, or polygons. `x` is always longitude or easting (see [Axis Order](#axis-order)). |
 
 !!! note
     All geojson location types must conform to the GeoJSON specification defined in [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946).
@@ -44,11 +44,12 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`. `h3`, `geohash` and `address` values hold no coordinates, so the `srs` does not affect how they are read.
 
-**Types that fix their order.** For the `coordinate-decimal` types and all geojson location types, the `srs` does not change coordinate order:
+**Types that fix their order.** For the `coordinate-decimal` types, all geojson location types and `scaledCoordinates`, the `srs` does not change coordinate order:
 
 - `coordinate-decimal+lon-lat` MUST list longitude, then latitude, in decimal degrees.
 - `coordinate-decimal+lat-lon` MUST list latitude, then longitude, in decimal degrees.
 - All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
+- A `scaledCoordinates` value names its members instead of ordering them. `x` MUST hold the longitude, or for a projected SRS the easting; `y` MUST hold the latitude, or the northing. This holds whatever the axis order of the `srs`.
 - Payloads using `coordinate-decimal+lon-lat` or a geojson location type SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
 - Payloads using `coordinate-decimal+lat-lon` SHOULD declare the EPSG:4326 identifier (`http://www.opengis.net/def/crs/EPSG/0/4326` or its URN form). It is WGS 84 with latitude/longitude axis order, so the declared `srs` matches the coordinates.
 - If the authority axis order of the declared `srs` differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type, or CRS84 with `coordinate-decimal+lat-lon`), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the `srs`.

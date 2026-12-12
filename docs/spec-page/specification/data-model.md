@@ -20,7 +20,7 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Type**: `string`
 - **Constraints**:
   - This field is **required**, including for location types that hold no coordinates (`h3`, `geohash` and `address`). For those types the `srs` does not affect how `location` is read. See [Axis Order](location-types.md#axis-order).
-  - The value MUST be a valid HTTP URI or URN.
+  - The value MUST be a valid HTTP(S) URI or URN, with the scheme (`http`, `https` or `urn`) written in lower case. The schema rejects other URI schemes and upper-case forms such as `URN:` or `HTTP://`.
   - The value SHOULD use one of the two canonical OGC forms — both are accepted and equivalent:
     - **HTTP URI**: `http://www.opengis.net/def/crs/{authority}/{version}/{code}`
         - `http://www.opengis.net/def/crs/EPSG/0/4326` for WGS 84 with latitude/longitude order.
@@ -49,7 +49,7 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Constraints**:
   - This field is **required**.
   - The data structure MUST be valid according to the format specified by `location_type`. For example, if `location_type` is `geojson`, this field must contain a GeoJSON `Point`, `LineString`, or `Polygon` geometry object as defined in RFC 7946.
-  - Coordinate order comes from `location_type` for GeoJSON and `coordinate-decimal` types, and from `srs` for `wkt`. See [Axis Order](location-types.md#axis-order).
+  - Coordinate order comes from `location_type` for GeoJSON, `coordinate-decimal` and `scaledCoordinates` types, and from `srs` for `wkt`. See [Axis Order](location-types.md#axis-order).
 
 ### Schema Definitions
 
@@ -68,13 +68,13 @@ This schema can be used for programmatic validation of Location Protocol payload
     "lp_version": {
       "description": "The specification version (e.g., '1.0.0').",
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?![\\s\\S])"
     },
     "srs": {
       "description": "The Spatial Reference System identifier. Accepts either the OGC HTTP URI form (e.g., 'http://www.opengis.net/def/crs/EPSG/0/4326') or the equivalent URN form (e.g., 'urn:ogc:def:crs:EPSG::4326').",
       "type": "string",
       "format": "uri",
-      "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)$"
+      "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])"
     },
     "location_type": {
       "description": "The format of the 'location' field, from the Location Type Registry.",
@@ -96,7 +96,7 @@ Validation is a sequential process. An implementation must check for the presenc
 
 - The payload MUST be a valid JSON object.
 - The `lp_version` field MUST be present and its value MUST match the `major.minor.patch` semantic versioning pattern.
-- The `srs` field MUST be present and contain a valid URI or URN.
+- The `srs` field MUST be present and contain a valid HTTP(S) URI or URN, with the scheme in lower case.
 - The `location_type` field MUST be present and contain a non-empty string.
 - The `location` field MUST be present.
 - The value of the `location` field MUST validate against the schema defined for the given `location_type`.

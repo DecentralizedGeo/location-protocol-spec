@@ -143,14 +143,14 @@
     "lp_version": {
       "type": "string",
       "description": "The version of the Location Protocol specification.",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?![\\s\\S])",
       "examples": ["1.0.0"]
     },
     "srs": {
       "type": "string",
       "description": "The Spatial Reference System identifier, following OGC standards. Both the HTTP URI form (http://www.opengis.net/def/crs/{authority}/{version}/{code}) and the URN form (urn:ogc:def:crs:{authority}:{version}:{code}) are accepted. The value must be an HTTP(S) URI or a URN; shorthand codes such as 'EPSG:4326' are rejected.",
       "format": "uri",
-      "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)$",
+      "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])",
       "examples": [
         "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
         "http://www.opengis.net/def/crs/EPSG/0/4326",
@@ -210,12 +210,12 @@
     "locationH3": {
       "description": "Location as an H3 cell index in its canonical 15-character lowercase hexadecimal form. Cell indexes always begin with 8 (mode 1, reserved bits unset).",
       "type": "string",
-      "pattern": "^8[0-9a-f]{14}$"
+      "pattern": "^8[0-9a-f]{14}(?![\\s\\S])"
     },
     "locationGeohash": {
       "description": "Location as a Geohash string of 1 to 13 characters (13 characters is a cell of roughly 1 cm).",
       "type": "string",
-      "pattern": "^[0123456789bcdefghjkmnpqrstuvwxyz]{1,13}$"
+      "pattern": "^[0123456789bcdefghjkmnpqrstuvwxyz]{1,13}(?![\\s\\S])"
     },
     "locationWKT": {
       "description": "Location as a Well-Known Text (WKT) string.",
@@ -226,7 +226,7 @@
       "type": "string"
     },
     "locationScaledCoordinates": {
-      "description": "Location as scaled integer coordinates.",
+      "description": "Location as scaled integer coordinates. x is always the longitude or easting and y the latitude or northing, whatever the axis order of the srs.",
       "type": "object",
       "properties": {
         "x": { "type": "integer" },
