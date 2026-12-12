@@ -42,7 +42,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 ### Axis Order
 
-Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`.
+Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`. `h3`, `geohash` and `address` values hold no coordinates, so the `srs` does not affect how they are read.
 
 **Types that fix their order.** For the `coordinate-decimal` types and all geojson location types, the `srs` does not change coordinate order:
 
@@ -59,6 +59,15 @@ Which coordinate comes first depends on the location type. Most types fix their 
 - Under EPSG:4326, in any of its forms: latitude, then longitude.
 - Under CRS84, in any of its forms: longitude, then latitude.
 - Under a projected `srs`: the order its authority defines, for example easting, then northing, for EPSG:3857 and the WGS 84 UTM zones.
+
+**`h3`, `geohash` and `address`.** These values hold no coordinates, so the `srs` does not change how they are read:
+
+- An `h3` or `geohash` value names a cell of a grid that its encoding ties to WGS 84 latitude and longitude. It identifies the same cell whatever the `srs` says.
+- An `address` value is text and has no reference system.
+- The `srs` field is still required. Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form).
+- Parsers MUST NOT use the `srs` to interpret, transform or reorder these values. Any value that is valid for the `srs` field is acceptable with these types, and parsers MUST NOT reject a payload because that value is not a WGS 84 identifier.
+- Parsers MAY report a warning when one of these types declares an `srs` that is not a WGS 84 geographic one, such as a projected `srs` with an `h3` value. It is likely a mistake by the writer, but it does not change how the value is read.
+- A geometry derived from an `h3` or `geohash` cell, such as its boundary, is in WGS 84 whatever the `srs` says.
 
 A consumer may store or serve coordinates in one fixed order, such as longitude first, after reading them. That reorders the stored result, not how the value is read.
 
@@ -165,6 +174,32 @@ Represents a geographic boundary or area using a GeoJSON Polygon object.
       ]
     ]
   }
+}
+```
+
+#### `h3`
+
+Represents a hexagonal cell of the H3 grid by its index. The `srs` does not change which cell the index names (see [Axis Order](#axis-order)).
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  "location_type": "h3",
+  "location": "8928308280fffff"
+}
+```
+
+#### `geohash`
+
+Represents a rectangular cell by its Geohash string. As with `h3`, the `srs` does not change which cell it names.
+
+```json
+{
+  "lp_version": "1.0.0",
+  "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  "location_type": "geohash",
+  "location": "9q8yyk8ytpxr"
 }
 ```
 

@@ -19,7 +19,7 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Description**: A canonical OGC identifier specifying the Spatial Reference System (SRS) used for the coordinate values within the `location` field. Using a resolvable, machine-readable identifier is critical for unambiguous spatial interpretation and interoperability.
 - **Type**: `string`
 - **Constraints**:
-  - This field is **required**.
+  - This field is **required**, including for location types that hold no coordinates (`h3`, `geohash` and `address`). For those types the `srs` does not affect how `location` is read. See [Axis Order](location-types.md#axis-order).
   - The value MUST be a valid HTTP URI or URN.
   - The value SHOULD use one of the two canonical OGC forms — both are accepted and equivalent:
     - **HTTP URI**: `http://www.opengis.net/def/crs/{authority}/{version}/{code}`
