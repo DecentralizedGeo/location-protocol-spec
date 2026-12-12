@@ -35,7 +35,7 @@ Validating a location payload ensures it conforms to the protocol's structural a
 3. **Perform Structural Validation**: Validate the payload against the loaded schema. This initial pass checks for:
    - Presence of all `required` fields.
    - Correct data types for each field (e.g., `string`, `number`, `object`).
-   - Compliance with format constraints (e.g., `format` for `srs` and `event_timestamp`).
+   - Compliance with pattern constraints (e.g., the semantic version in `lp_version`, and the `pattern` that limits `srs` to an HTTP(S) URI or a URN).
    - Adherence to enumerations (e.g., `location_type`).
 4. **Perform Conditional Validation**: The schema uses `oneOf` to enforce that the structure of the `location` field matches the specified `location_type`. The validator will automatically handle this conditional logic.
 5. **Handle Errors**: If validation fails, the validator will report a list of errors, typically including the path to the invalid field and a description of the issue. This feedback is crucial for debugging malformed payloads.

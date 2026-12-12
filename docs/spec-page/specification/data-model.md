@@ -73,7 +73,8 @@ This schema can be used for programmatic validation of Location Protocol payload
     "srs": {
       "description": "The Spatial Reference System identifier. Accepts either the OGC HTTP URI form (e.g., 'http://www.opengis.net/def/crs/EPSG/0/4326') or the equivalent URN form (e.g., 'urn:ogc:def:crs:EPSG::4326').",
       "type": "string",
-      "format": "uri"
+      "format": "uri",
+      "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)$"
     },
     "location_type": {
       "description": "The format of the 'location' field, from the Location Type Registry.",
