@@ -206,24 +206,30 @@ console.log("Decoded Data:", decodedData);
 
 ### Off-chain Attestations
 
-An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. It is a portable object: whoever holds it can verify it without a blockchain connection or an EAS service, and it costs no gas to create. It is the signature layer referred to in [Verification Procedures](../implementation/encoding.md#verification-procedures).
+An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. It costs no gas to create, and whoever holds it can verify it without a blockchain connection or an EAS service. It is the signature layer referred to in [Verification Procedures](../implementation/encoding.md#verification-procedures).
 
 #### Structure
 
-An off-chain attestation has two layers:
+An off-chain attestation is [EIP-712](https://eips.ethereum.org/EIPS/eip-712) typed data inside an EAS envelope. EIP-712 defines how `domain`, `primaryType`, `types` and `message` are hashed and signed, so any EIP-712 library can check the signature. EAS adds the rest: the `sig` wrapper, the `signature`, the `uid` and the `signer`.
 
-1. **EIP-712 typed data, the signed part.** The `domain`, `primaryType`, `types` and `message` objects follow [EIP-712](https://eips.ethereum.org/EIPS/eip-712), which defines how they are hashed and signed. Any EIP-712 library can check the signature.
-2. **The EAS envelope.** EAS wraps the typed data in a `sig` object, adds the `signature` and the attestation `uid`, and places the attester's address in a `signer` field next to `sig`.
-
-| Field | Layer | Signed | Description |
-| --- | --- | --- | --- |
-| `signer` | EAS | no | The attester's address, as claimed by whoever wrote the file. See [Trust](#trust). |
-| `sig.domain` | EIP-712 | yes | Binds the signature to one chain and EAS contract: `name` (`"EAS Attestation"`), `version` (the EAS contract version, a string such as `"0.26"`), `chainId` and `verifyingContract`. |
-| `sig.primaryType` | EIP-712 | — | `"Attest"`. |
-| `sig.types` | EIP-712 | — | The field list of `Attest`. It MAY also include `EIP712Domain`. EIP-712 defines the domain fields and their order, so verifiers derive the domain type from `domain` and MUST NOT require this entry. Writers SHOULD leave it out, as EAS does: the EAS SDK compares `types` exactly with its own field lists and rejects an envelope that includes `EIP712Domain`. |
-| `sig.message` | EIP-712 | yes | The attestation itself (see the next table). |
-| `sig.signature` | EAS | — | The attester's ECDSA signature over the EIP-712 digest, as an object with `v`, `r` and `s`. |
-| `sig.uid` | EAS | no | The attestation identifier, a hash of the message. See [Computing the UID](#computing-the-uid) and [Trust](#trust). |
+```text
+{
+  "signer": "0x…",                  // the attester's address: a claim, not signed (see Trust)
+  "sig": {
+    "domain": {                     // signed: binds the signature to one chain and EAS contract
+      "name": "EAS Attestation",
+      "version": "0.26",            // the EAS contract version, a string
+      "chainId": "1",
+      "verifyingContract": "0x…"
+    },
+    "primaryType": "Attest",
+    "types": { "Attest": [ … ] },   // the field list of Attest
+    "message": { … },               // signed: the attestation itself
+    "signature": { "v": 27, "r": "0x…", "s": "0x…" },  // ECDSA, over the EIP-712 digest
+    "uid": "0x…"                    // a hash of the message, not signed
+  }
+}
+```
 
 The `message` holds the fields of the `Attest` type:
 
@@ -239,78 +245,74 @@ The `message` holds the fields of the `Attest` type:
 | `data` | `bytes` | The Location Protocol payload, ABI-encoded according to `schema` (see [Attestation Creation](#attestation-creation)). |
 | `salt` | `bytes32` | Version 2 only. 32 random bytes, so that two attestations with the same content have different UIDs. |
 
-Fields in `message` that are not listed in `types`, such as the `nonce` field some EAS tools add, are not signed and MUST be ignored during verification.
+Only the fields listed in `types` are signed. Verifiers MUST ignore any other field in `message`, such as the `nonce` that some EAS tools add.
+
+`types` MAY also include `EIP712Domain`, but writers SHOULD leave it out, as EAS does: the EAS SDK compares `types` exactly with its own field lists and rejects an envelope that includes it. Verifiers MUST NOT require it, because EIP-712 already fixes the domain fields and their order.
 
 #### Integer Fields in JSON
 
-EIP-712 defines how integers are signed, but not how they are written in JSON. EAS tools use both JSON numbers and strings, so this specification sets the following rules:
+EIP-712 defines how integers are signed, not how they are written in JSON, and EAS tools write both numbers and strings. This specification therefore sets the following rules:
 
-| Field | Write as | Accept when reading |
-| --- | --- | --- |
-| `domain.chainId` | string, e.g. `"11155111"` | number or string |
-| `message.time` | string, e.g. `"1694227180"` | number or string |
-| `message.expirationTime` | string, e.g. `"0"` | number or string |
-| `message.version` | number, e.g. `2` | number |
+- Writers SHOULD write `domain.chainId`, `message.time` and `message.expirationTime` as strings of decimal digits, such as `"11155111"`. They MUST NOT write any of them as a JSON number greater than 2<sup>53</sup> − 1, the largest integer that is interoperable under [RFC 8259 §6](https://www.rfc-editor.org/rfc/rfc8259#section-6).
+- Writers MUST write `message.version` as a JSON number, such as `2`. It selects the envelope format, and EAS rejects an attestation whose `version` is a string.
+- Verifiers MUST accept `chainId`, `time` and `expirationTime` as either a JSON number or a string of decimal digits, and MUST convert them to integers before any comparison, hashing or signature check.
 
-- **Writing:** implementations SHOULD write `chainId`, `time` and `expirationTime` as strings of decimal digits, and MUST NOT write any of them as a JSON number greater than 2<sup>53</sup>
-
-> The standard as defined in [RFC 8259 §6](https://www.rfc-editor.org/rfc/rfc8259#section-6)
-
-- Implementations MUST write `message.version` as a JSON number: it selects the envelope format, and EAS rejects an attestation whose `version` is a string.
-- **Reading:** verifiers MUST accept `chainId`, `time` and `expirationTime` either as a JSON number or as a string of decimal digits, and MUST convert them to integers before any comparison, hashing or signature check.
-
-The two forms give the same signature and the same UID, because both are computed from the integer value, not from the JSON text.
+Both forms give the same signature and the same UID, because these are computed from the integer value, not from the JSON text.
 
 #### Computing the UID
 
-The `uid` is the Keccak-256 hash of the following values, packed in this order with Solidity's `abi.encodePacked` rules (`solidityPackedKeccak256` in ethers). This is the EAS SDK's [`getOffchainUID`](https://github.com/ethereum-attestation-service/eas-sdk/blob/master/src/offchain/offchain.ts).
+The `uid` is the Keccak-256 hash of the message fields, packed in this order with Solidity's `abi.encodePacked` rules:
 
-| # | Value | Packed as |
-| --- | --- | --- |
-| 1 | `message.version` | `uint16`, 2 bytes |
-| 2 | `message.schema` | the UTF-8 bytes of the `schema` string exactly as written, `0x` included (66 bytes), not its 32-byte value |
-| 3 | `message.recipient` | `address`, 20 bytes |
-| 4 | the zero address | `address`, 20 bytes, in the place of the attester |
-| 5 | `message.time` | `uint64`, 8 bytes |
-| 6 | `message.expirationTime` | `uint64`, 8 bytes |
-| 7 | `message.revocable` | `bool`, 1 byte |
-| 8 | `message.refUID` | `bytes32`, 32 bytes |
-| 9 | `message.data` | `bytes`, as is |
-| 10 | `message.salt` | `bytes32`, 32 bytes |
-| 11 | `0` | `uint32`, 4 bytes |
+```solidity
+uid = keccak256(abi.encodePacked(
+    uint16(version),         // omitted in legacy envelopes
+    bytes(schema),           // the 66-character "0x…" string as UTF-8, not its 32-byte value
+    address(recipient),
+    address(0),              // in the place of the attester
+    uint64(time),
+    uint64(expirationTime),
+    bool(revocable),
+    bytes32(refUID),
+    bytes(data),
+    bytes32(salt),           // version 2 only
+    uint32(0)
+));
+```
 
-Version 1 envelopes leave out `salt` (row 10). Legacy envelopes also leave out `version` (row 1).
+Version 1 envelopes leave out `salt`, and legacy envelopes also leave out `version`. The EAS SDK implements this as [`getOffchainUID`](https://github.com/ethereum-attestation-service/eas-sdk/blob/master/src/offchain/offchain.ts), using `solidityPackedKeccak256` from ethers.
 
 #### Creating an Off-chain Attestation
 
 1. Encode the Location Payload into `data` with the registered schema, as in [Attestation Creation](#attestation-creation).
-2. Build the `message` with every field in the `message` table under [Structure](#structure). Set `version` to `2`, `time` to the current time, and `salt` to 32 new random bytes.
+2. Build the `message` with every field in the table under [Structure](#structure). Set `version` to `2`, `time` to the current time, and `salt` to 32 new random bytes.
 3. Sign the EIP-712 typed data with the attester's key, for example with `eth_signTypedData_v4` or the EAS SDK's `signOffchainAttestation` (see the [EAS SDK example](../implementation/examples.md#eas-sdk-javascripttypescript)).
-4. Compute the `uid` as described in [Computing the UID](#computing-the-uid), and write the envelope as JSON, following [Integer Fields in JSON](#integer-fields-in-json).
+4. [Compute the `uid`](#computing-the-uid) and write the envelope as JSON, following the [integer rules](#integer-fields-in-json).
 
 #### Verifying an Off-chain Attestation
 
-A verifier MUST make the following checks. The first four are what the EAS SDK's `verifyOffchainAttestationSignature` does.
+A verifier MUST make the following checks. The EAS SDK's `verifyOffchainAttestationSignature` makes the first four.
 
 1. **Envelope.** `message.version` is a supported envelope version, `primaryType` is `"Attest"`, and `types.Attest` is the field list for that version.
 2. **Domain.** `domain.name` is `"EAS Attestation"`, and `domain.chainId` and `domain.verifyingContract` are the chain and EAS contract the verifier expects.
-3. **UID.** The `uid` equals the UID recomputed from `message`, as described in [Computing the UID](#computing-the-uid).
-4. **Signature.** The address recovered from the signature over the EIP-712 digest equals the attester's address, obtained as described in [Trust](#trust).
+3. **UID.** The `uid` equals the [UID recomputed](#computing-the-uid) from `message`.
+4. **Signature.** The address recovered from the signature over the EIP-712 digest is the attester's address, which the verifier obtains as [Trust](#trust) requires.
 5. **Payload.** `data` decodes with the schema named by `schema`, and the decoded payload is a valid Location Payload.
 
-Depending on the application, a verifier SHOULD also check `expirationTime` against the current time and, if it has access to the chain, whether the attester has revoked the attestation (the EAS contract's off-chain revocation record for the attester and `uid`).
+Depending on the application, a verifier SHOULD also check `expirationTime` against the current time. If it has access to the chain, it SHOULD check whether the attester has revoked the attestation, using the EAS contract's off-chain revocation record for the attester and `uid`.
 
 #### Trust
 
 A valid signature proves which address signed the attestation. It does not prove that the address belongs to anyone in particular, or that the claim is true.
 
-- **The attester's address MUST come from outside the file**: a wallet address the verifier already knows, an allowlist of trusted attesters, or a registry. The `signer` field is a claim. A tampered file can carry a `signer` and a recomputed `uid` that match its new signature, so a match with the file's own `signer` field is not authentication.
-- **The UID identifies content, not authorship.** It is computed from `message` alone. It does not include the attester's address or the `domain`, so the same message signed by another key, or for another chain, has the same UID.
-- **`message.time` is reported by the attester.** For an independent record of when the attestation existed, the attester can timestamp its `uid` on-chain with the EAS contract.
+The attester's address MUST come from outside the file: a wallet address the verifier already knows, an allowlist of trusted attesters, or a registry. The `signer` field is only a claim. A tampered file can carry a `signer` and a recomputed `uid` that match its new signature, so a match with the file's own `signer` is not authentication.
+
+The UID identifies content, not authorship. It is computed from `message` alone and includes neither the attester's address nor the `domain`, so the same message signed by another key, or for another chain, has the same UID.
+
+The attester also reports `message.time`. For an independent record of when the attestation existed, the attester can timestamp its `uid` on-chain with the EAS contract.
 
 ##### Self-attestations
 
-When attesters attest about themselves, for example a person recording where they captured a photo, they SHOULD set `recipient` to their own address. Because `recipient` is part of the UID, the UID then commits to the attester: a verifier holding a trusted UID MAY accept the attestation if the signature recovers to `recipient`, without knowing the attester's address in advance. Anyone who re-signs the message with another key either keeps the original `recipient`, which no longer matches the recovered address, or changes it, which changes the UID.
+Attesters who attest about themselves, such as a person recording where they captured a photo, SHOULD set `recipient` to their own address. Because `recipient` is part of the UID, the UID then commits to the attester: a verifier holding a trusted UID MAY accept the attestation if the signature recovers to `recipient`, without knowing the attester's address in advance. Anyone who re-signs the message with another key must either keep the original `recipient`, which no longer matches the recovered address, or change it, which changes the UID.
 
 #### Example
 
