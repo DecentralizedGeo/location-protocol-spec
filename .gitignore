@@ -163,3 +163,5 @@ _website/
 # Other folders
 docs/.design
 docs/.output
+# Dart
+.dart_tool/

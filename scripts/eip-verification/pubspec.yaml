@@ -1,0 +1,11 @@
+name: eip712_verify
+description: Verifies an EIP-712 signed object (e.g. an EAS off-chain attestation) using only EIP-712, without EAS-specific checks.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  # keccak-256 and secp256k1 public key recovery only; EIP-712 encoding is implemented here.
+  blockchain_utils: 6.0.0
