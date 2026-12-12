@@ -75,7 +75,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON and `coordinate-decimal` types fix their own order: longitude, then latitude (or easting, then northing, for a projected SRS), in alignment with the GeoJSON specification. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. See [Axis Order](../specification/location-types.md#axis-order).
+**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON, `coordinate-decimal` and `scaledCoordinates` types fix their own order. GeoJSON types and `coordinate-decimal+lon-lat` list longitude, then latitude (or easting, then northing, for a GeoJSON type under a projected SRS), in alignment with the GeoJSON specification. `coordinate-decimal+lat-lon` lists latitude, then longitude. A `scaledCoordinates` value names its members: `x` is always longitude or easting, and `y` is latitude or northing. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. `h3`, `geohash` and `address` values hold no coordinates, so the `srs` does not affect how they are read. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -118,11 +118,14 @@ function mapShorthandToUri(shorthand: string): string | null {
 
 ```typescript
 function isValidCrsIdentifier(identifier: string): boolean {
-  // Simple regexes to check for valid OGC URI and URN patterns.
+  // Simple regexes to check for the two recommended OGC forms. This is
+  // stricter than the protocol: the `srs` field accepts any HTTP(S) URI or
+  // URN, so an identifier from another registry is valid there but returns
+  // false here.
   // A more robust implementation would involve actually resolving the
   // identifier and checking for a valid GML or other machine-readable
   // definition.
-  const ogcUriPattern = /^http:\/\/www\.opengis\.net\/def\/crs\/\w+\/\d+(\.\d+)*\/\w+$/;
+  const ogcUriPattern = /^https?:\/\/www\.opengis\.net\/def\/crs\/\w+\/\d+(\.\d+)*\/\w+$/;
   const ogcUrnPattern = /^urn:ogc:def:crs:\w+:\d*(\.\d+)*:\w+$/;
   return ogcUriPattern.test(identifier) || ogcUrnPattern.test(identifier);
 }
@@ -130,7 +133,7 @@ function isValidCrsIdentifier(identifier: string): boolean {
 
 #### Deciding Coordinate Order
 
-GeoJSON and `coordinate-decimal` types fix their own order, so the parser uses that order and reports a warning when the declared `srs` disagrees, without reordering anything. A `wkt` value is read in the order its `srs` defines.
+GeoJSON, `coordinate-decimal` and `scaledCoordinates` types fix their own order, so the parser uses that order and reports a warning when the declared `srs` disagrees, without reordering anything. A `wkt` value is read in the order its `srs` defines. `h3`, `geohash` and `address` values hold no coordinates, so they have no axis order and the `srs` is not used to read them. A parser may warn when such a payload declares an `srs` that is not a WGS 84 geographic one.
 
 ```typescript
 type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
@@ -138,11 +141,17 @@ type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
 // The order each type fixes. `wkt` is absent: its order comes from the srs.
 const typeAxisOrder: Record<string, AxisOrder> = {
   "coordinate-decimal+lon-lat": "x-first",
+  "coordinate-decimal+lat-lon": "y-first",
   "geojson": "x-first",
   "geojson-point": "x-first",
   "geojson-line": "x-first",
-  "geojson-polygon": "x-first"
+  "geojson-polygon": "x-first",
+  // x is always longitude or easting, whatever the srs.
+  "scaledCoordinates": "x-first"
 };
+
+// Types whose value holds no coordinates. The srs does not affect them.
+const typesWithoutCoordinates = new Set(["h3", "geohash", "address"]);
 
 // This is a simplified example. A real implementation would read the
 // axis order from the CRS definition.
@@ -155,8 +164,21 @@ const srsAxisOrder: Record<string, AxisOrder> = {
   "urn:ogc:def:crs:EPSG::3857": "x-first"
 };
 
+// Also simplified: a real implementation would read this from the CRS
+// definition too.
+const projectedSrs = new Set([
+  "http://www.opengis.net/def/crs/EPSG/0/3857",
+  "urn:ogc:def:crs:EPSG::3857"
+]);
+
 function decideAxisOrder(locationType: string, srs: string):
     { order: AxisOrder | undefined; warnings: string[] } {
+  if (typesWithoutCoordinates.has(locationType)) {
+    // No coordinates to order. A parser may add a warning here when the
+    // srs is not a WGS 84 geographic one; the value is read the same way.
+    return { order: undefined, warnings: [] };
+  }
+
   const fixed = typeAxisOrder[locationType];
   const declared = srsAxisOrder[srs];
 
@@ -167,6 +189,11 @@ function decideAxisOrder(locationType: string, srs: string):
   }
 
   const warnings: string[] = [];
+  if (locationType.startsWith("coordinate-decimal") && projectedSrs.has(srs)) {
+    warnings.push(
+      `srs ${srs} is projected, but a ${locationType} value is in degrees.`
+    );
+  }
   if (declared !== undefined && declared !== fixed) {
     warnings.push(
       `srs ${srs} is ${declared}, but ${locationType} is ${fixed}. ` +

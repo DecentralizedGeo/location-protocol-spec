@@ -19,8 +19,11 @@ docs/spec-page/implementation/examples.md must equal the vector
 ``coordinate-decimal-minimal``.
 
 It also runs a small set of must-reject payloads through the schema, which
-locks in the H3 and geohash patterns: each is a valid control payload with one
-field broken, and the control itself must still validate.
+locks in the H3, geohash, srs and lp_version patterns and the shape of a
+coordinate-decimal+lat-lon value: each is a valid control payload with one
+field broken, and the control itself must still validate. For srs it also
+checks a list of identifiers that must stay valid, so the pattern cannot be
+tightened to OGC identifiers only without failing here.
 
 Prints one line per failure (``<vector id>: <what failed>``) and a summary.
 Exits 1 on any failure, or if the file holds no vectors; otherwise 0.
@@ -86,11 +89,81 @@ MUST_REJECT = [
     ("h3-too-long", "h3", "8928308280ffffff", "8928308280fffff"),
     ("h3-uppercase", "h3", "8928308280FFFFF", "8928308280fffff"),
     ("h3-empty", "h3", "", "8928308280fffff"),
+    ("h3-trailing-newline", "h3", "8928308280fffff\n", "8928308280fffff"),
     ("geohash-14-chars", "geohash", "9q8yyk8ytpxrbb", "9q8yyk8ytpxrb"),
     ("geohash-empty", "geohash", "", "9q8yyk8ytpxrb"),
     ("geohash-invalid-char-a", "geohash", "9q8yyk8ytpxa", "9q8yyk8ytpxr"),
     ("geohash-uppercase", "geohash", "9Q8YYK8YTPXR", "9q8yyk8ytpxr"),
+    ("geohash-trailing-newline", "geohash", "9q8yyk8ytpxr\n", "9q8yyk8ytpxr"),
+    ("lat-lon-text-pair", "coordinate-decimal+lat-lon", "40.7128, -74.006", [40.7128, -74.006]),
+    ("lat-lon-three-numbers", "coordinate-decimal+lat-lon", [40.7128, -74.006, 10.5], [40.7128, -74.006]),
+    ("lat-lon-string-numbers", "coordinate-decimal+lat-lon", ["40.7128", "-74.006"], [40.7128, -74.006]),
 ]
+
+
+# (id, srs). Each replaces the srs of a valid control payload. The schema
+# accepts an HTTP(S) URI or a URN and nothing else.
+SRS_MUST_REJECT = [
+    ("srs-shorthand-epsg", "EPSG:4326"),
+    ("srs-shorthand-crs84", "CRS:84"),
+    ("srs-bare-word", "banana"),
+    ("srs-empty", ""),
+    ("srs-http-no-host", "http://"),
+    ("srs-other-scheme", "ftp://example.org/def/crs/local/1/grid"),
+    ("srs-urn-no-nss", "urn:ogc"),
+    ("srs-urn-one-char-nid", "urn:x:crs"),
+    ("srs-inner-space", "http://www.opengis.net/def/crs/OGC/1.3/ CRS84"),
+    ("srs-trailing-space", CRS84 + " "),
+    # Python's `$` matches before a final newline, so the schema's patterns
+    # end with `(?![\s\S])` instead; the trailing-newline cases here and in
+    # the other lists fail if one goes back to `$`.
+    ("srs-trailing-newline", CRS84 + "\n"),
+    ("srs-urn-trailing-newline", "urn:ogc:def:crs:OGC:1.3:CRS84\n"),
+    ("srs-uppercase-http", "HTTP://www.opengis.net/def/crs/OGC/1.3/CRS84"),
+    ("srs-uppercase-urn", "URN:ogc:def:crs:OGC:1.3:CRS84"),
+]
+
+# (id, srs). Identifiers the schema must keep accepting: both OGC forms, and an
+# identifier from a registry other than OGC's.
+SRS_MUST_ACCEPT = [
+    ("srs-ogc-http", CRS84),
+    ("srs-ogc-https", "https://www.opengis.net/def/crs/EPSG/0/4326"),
+    ("srs-ogc-urn", "urn:ogc:def:crs:OGC:1.3:CRS84"),
+    ("srs-ogc-urn-empty-version", "urn:ogc:def:crs:EPSG::4326"),
+    ("srs-other-registry", "https://example.org/def/crs/local/1/grid"),
+]
+
+
+# (id, lp_version). Each replaces the lp_version of a valid control payload.
+LP_VERSION_MUST_REJECT = [
+    ("lp-version-two-parts", "1.0"),
+    ("lp-version-v-prefix", "v1.0.0"),
+    ("lp-version-empty", ""),
+    ("lp-version-trailing-newline", "1.0.0\n"),
+]
+
+
+def check_lp_version(validator: Draft7Validator) -> List[str]:
+    base = {"srs": CRS84, "location_type": "h3", "location": "8928308280fffff"}
+    failures: List[str] = []
+    if not validator.is_valid({**base, "lp_version": "1.0.0"}):
+        failures.append("must-reject lp-version: valid control '1.0.0' no longer validates")
+    for case_id, version in LP_VERSION_MUST_REJECT:
+        if validator.is_valid({**base, "lp_version": version}):
+            failures.append(f"must-reject {case_id}: {version!r} validates but should be rejected")
+    return failures
+
+
+def check_srs(validator: Draft7Validator) -> List[str]:
+    base = {"lp_version": "1.0.0", "location_type": "h3", "location": "8928308280fffff"}
+    failures: List[str] = []
+    for case_id, srs in SRS_MUST_ACCEPT:
+        if not validator.is_valid({**base, "srs": srs}):
+            failures.append(f"must-accept {case_id}: {srs!r} no longer validates")
+    for case_id, srs in SRS_MUST_REJECT:
+        if validator.is_valid({**base, "srs": srs}):
+            failures.append(f"must-reject {case_id}: {srs!r} validates but should be rejected")
+    return failures
 
 
 def check_must_reject(validator: Draft7Validator) -> List[str]:
@@ -236,13 +309,18 @@ def main() -> int:
 
     failures.extend(check_docs(by_id))
     failures.extend(check_must_reject(validator))
+    failures.extend(check_srs(validator))
+    failures.extend(check_lp_version(validator))
 
     if not vectors:
         failures.append("<file>: no vectors found")
 
     for line in failures:
         print(line)
-    print(f"Checked {len(vectors)} vector(s) and {len(MUST_REJECT)} must-reject case(s); {len(failures)} failure(s).")
+    print(
+        f"Checked {len(vectors)} vector(s), {len(MUST_REJECT) + len(SRS_MUST_REJECT) + len(LP_VERSION_MUST_REJECT)} must-reject case(s) "
+        f"and {len(SRS_MUST_ACCEPT)} must-accept case(s); {len(failures)} failure(s)."
+    )
     return 1 if failures else 0
 
 

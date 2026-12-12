@@ -89,7 +89,7 @@ The Location Protocol's features are designed to map clearly onto capabilities d
 | **Composable Fields** (`attributes`, etc.) | Full Support       | N/A          |
 
 - **GeoJSON**: Fully supports encapsulating `geometry` and `properties` objects. The `crs` member was removed from the GeoJSON spec, but the Location Protocol's `srs` field provides explicit support for coordinate system definition.
-- **EPSG**: Supported via the `srs` field, which identifies the coordinate reference system for any `location_type`. For GeoJSON location types the `srs` does not change coordinate order; the `location_type` fixes it (see [Axis Order](../specification/location-types.md#axis-order)).
+- **EPSG**: Supported via the `srs` field, which identifies the coordinate reference system for any `location_type` that holds coordinates. For GeoJSON location types the `srs` does not change coordinate order; the `location_type` fixes it (see [Axis Order](../specification/location-types.md#axis-order)).
 
 ### Compatibility and Best Practices
 
