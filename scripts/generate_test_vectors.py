@@ -5,8 +5,8 @@ Each vector holds a Location Protocol payload together with every artifact of
 the encoding pipeline (docs/spec-page/implementation/encoding.md):
 
     payload (JSON object)
-      -> canonical_json   compact, keys sorted at every level (display only,
-                          never hashed)
+      -> canonical_json   RFC 8785 JSON Canonicalization Scheme (JCS); used
+                          where a JSON string is needed, never hashed
       -> cbor_hex         CBOR map, RFC 8949 section 4.2 Core Deterministic
                           Encoding (cbor2.dumps(payload, canonical=True))
       -> base64url        unpadded Base64url (RFC 4648 section 5) of the CBOR
@@ -282,7 +282,7 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         "extensions-nested-key-order",
         "extensions with nested maps whose keys are deliberately out of order. CBOR sorts "
         "by encoded key, so a shorter key sorts before a longer one (b, c, aa, bb) even "
-        "when alphabetical order differs; canonical_json sorts alphabetically (aa, b, bb, c) "
+        "when alphabetical order differs; canonical_json sorts by code unit (aa, b, bb, c) "
         "instead. Nested maps follow the same rule at every depth.",
         payload(
             "coordinate-decimal+lon-lat",
@@ -312,8 +312,8 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         "extensions-unicode-keys",
         "extensions with non-ASCII keys. Keys are compared as encoded CBOR text strings, so "
         "the length header decides first: 'z' (1 byte), then 'é' (2 bytes), then '東' "
-        "(3 bytes). canonical_json sorts by code point instead (z, é, 東), which coincides "
-        "here; the sorted-by-length order is what the CBOR bytes follow.",
+        "(3 bytes). canonical_json sorts by UTF-16 code unit instead (z, é, 東), which "
+        "coincides here; the sorted-by-length order is what the CBOR bytes follow.",
         payload(
             "coordinate-decimal+lon-lat",
             [-74.006, 40.7128],
@@ -321,9 +321,32 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         ),
     ),
     (
+        "canonical-json-number-forms",
+        "Numbers whose RFC 8785 form differs from a general-purpose JSON library's. "
+        "canonical_json writes 1e-7 and 0.000001 as ECMAScript does; Python's json "
+        "module writes 1e-07 and 1e-06. The CBOR bytes are unaffected: both are float64.",
+        payload(
+            "coordinate-decimal+lon-lat",
+            [1e-7, 51.4778],
+            extensions={"micro": 0.000001, "pico": 1.5e-10},
+        ),
+    ),
+    (
+        "canonical-json-astral-keys",
+        "extensions keys outside the Basic Multilingual Plane. RFC 8785 sorts member names "
+        "by UTF-16 code units, so U+1F600 (surrogates D83D DE00) sorts before U+FB01; "
+        "sorting by code point would put U+FB01 first. CBOR sorts by encoded key, where "
+        "U+FB01 (3 UTF-8 bytes) comes before U+1F600 (4 bytes).",
+        payload(
+            "coordinate-decimal+lon-lat",
+            [-74.006, 40.7128],
+            extensions={"\ufb01": "ligature", "\U0001F600": "emoji"},
+        ),
+    ),
+    (
         "deprecated-proof-object",
-        "Deprecated proof object {stamp_types, stamps}, still accepted by the schema until "
-        "the next MAJOR version. Encoded like any other nested map.",
+        "Deprecated proof object {stamp_types, stamps}, still accepted by the schema in every "
+        "0.x version of the specification. Encoded like any other nested map.",
         payload(
             "geojson-point",
             point([-122.4194, 37.7749]),
@@ -333,9 +356,68 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
 ]
 
 
+MAX_SAFE_INTEGER = 2**53 - 1
+
+
+def jcs_number(value: float) -> str:
+    """Write a number as RFC 8785 section 3.2.2.3 requires (ECMAScript Number::toString).
+
+    repr() gives the shortest digits that round-trip, as ECMAScript requires;
+    this function only moves the decimal point and picks the exponent form.
+    """
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError("NaN and Infinity have no JSON form")
+    if value == 0:
+        return "0"  # also for -0.0
+    mantissa, _, exp = repr(abs(value)).partition("e")
+    int_part, _, frac_part = mantissa.partition(".")
+    raw = int_part + frac_part
+    digits = raw.lstrip("0").rstrip("0")
+    # value = int(digits) * 10**power
+    power = int(exp or 0) - len(frac_part) + (len(raw.lstrip("0")) - len(digits))
+    k = len(digits)
+    n = k + power  # ECMAScript's n: value = 0.d1d2...dk * 10**n
+    if k <= n <= 21:
+        text = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        text = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        text = "0." + "0" * (-n) + digits
+    else:
+        e = n - 1
+        text = digits[0] + ("." + digits[1:] if k > 1 else "") + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+    return ("-" if value < 0 else "") + text
+
+
 def canonical_json(value: Any) -> str:
-    """Compact JSON with keys sorted alphabetically at every level (step 2)."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """RFC 8785 (JCS) canonical JSON (step 2 of the encoding procedures).
+
+    Members are sorted by the UTF-16 code units of their names, numbers are
+    written as ECMAScript does, and strings use JSON's minimal escaping.
+    """
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, int):
+        if abs(value) > MAX_SAFE_INTEGER:
+            raise ValueError(f"integer {value} is not exactly representable in JCS")
+        return jcs_number(float(value))
+    if isinstance(value, float):
+        return jcs_number(value)
+    if isinstance(value, str):
+        # json.dumps escapes exactly '"', '\\' and U+0000..U+001F, with the
+        # short forms \b \t \n \f \r, as RFC 8785 section 3.2.2.2 does.
+        value.encode("utf-8")  # raises on lone surrogates, which JCS rejects
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ",".join(canonical_json(v) for v in value) + "]"
+    if isinstance(value, dict):
+        keys = sorted(value, key=lambda k: k.encode("utf-16-be"))
+        return "{" + ",".join(f"{canonical_json(k)}:{canonical_json(value[k])}" for k in keys) + "}"
+    raise TypeError(f"no JSON form for {type(value).__name__}")
 
 
 def encode(body: Dict[str, Any]) -> Dict[str, str]:

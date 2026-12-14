@@ -28,9 +28,9 @@ The following JSON Schema, written for JSON Schema Draft 07, defines the complet
 Validating a location payload ensures it conforms to the protocol's structural and semantic rules. The process involves the following steps:
 
 !!! note
-      The `srs` property in all schemas MUST use a full URI (e.g., `http://www.opengis.net/def/crs/OGC/1.3/CRS84`). Shorthand codes like "EPSG:4326" are deprecated. See [Deprecation of legacy shorthand codes](../appendices/srs.md#deprecation-of-legacy-shorthand-codes).
+      The `srs` property MUST be an HTTP(S) URI (e.g., `http://www.opengis.net/def/crs/OGC/1.3/CRS84`) or a URN (e.g., `urn:ogc:def:crs:OGC:1.3:CRS84`). The schema rejects shorthand codes such as "EPSG:4326". See [Deprecation of legacy shorthand codes](../appendices/srs.md#deprecation-of-legacy-shorthand-codes).
 
-1. **Select Schema**: Identify the `lp_version` from the payload and load the corresponding version of the Location Protocol schema.
+1. **Select Schema**: Read `lp_version` from the payload and load the schema published for that version. Each released version of the specification has a Git tag `v<version>`, and its schema's `$id` is the schema file at that tag: `https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/refs/tags/v<lp_version>/json-schema/schema.json`. For example, a payload with `lp_version` `0.3.0` is validated against the schema whose `$id` names the tag `v0.3.0`.
 2. **Choose a Validator**: Use a robust validation library that supports JSON Schema Draft 07, and let it select the draft from the schema's `$schema` keyword. Recommended tools include AJV for JavaScript/Node.js or equivalent validators for other languages.
 3. **Perform Structural Validation**: Validate the payload against the loaded schema. This initial pass checks for:
    - Presence of all `required` fields.
@@ -54,6 +54,8 @@ The protocol uses the **Semantic Versioning (SemVer)** standard (`MAJOR.MINOR.PA
 - **MINOR** version (e.g., `1.1.0`) is incremented for additive, backward-compatible changes, such as adding a new optional field or adding a new value to an `enum`.
 - **PATCH** version (e.g., `1.0.1`) is incremented for non-breaking bug fixes or clarifications, such as correcting a typo in a field's `description`.
 
+While the major version is `0`, the specification is in initial development, and, as [SemVer item 4](https://semver.org/spec/v2.0.0.html#spec-item-4) allows, a MINOR increment (e.g., `0.2.0` to `0.3.0`) may also contain breaking changes. Every breaking change is listed, with migration notes, in the repository's [changelog](https://github.com/DecentralizedGeo/location-protocol-spec/blob/main/CHANGELOG.md). The rules above apply in full from `1.0.0`.
+
 #### Extension Points
 
 The schema is designed to be extensible. Custom, non-standard fields can be added within the optional `extensions` object. This allows for innovation and custom use cases without invalidating core protocol compliance.
@@ -63,7 +65,7 @@ The schema is designed to be extensible. Custom, non-standard fields can be adde
 To manage the lifecycle of schema fields, the following conventions are used:
 
 - **Experimental Fields**: New, unstable fields may be introduced with a vendor prefix (e.g., `x-custom-field`) or within the `extensions` object to signal that they are subject to change.
-- **Deprecated Fields**: When a field is planned for removal, it will be marked as deprecated in its `description`. The property will be removed in a future MAJOR version release, and the deprecation policy will provide a clear migration path and timeline.
+- **Deprecated Fields**: When a field is planned for removal, it will be marked as deprecated in its `description`. The description names the version that removes it, and the changelog gives the migration path. A field deprecated during the 0.x series stays accepted in every 0.x version and is removed in `1.0.0`.
 
 ---
 

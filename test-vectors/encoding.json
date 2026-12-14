@@ -482,7 +482,7 @@
     },
     {
       "id": "extensions-nested-key-order",
-      "description": "extensions with nested maps whose keys are deliberately out of order. CBOR sorts by encoded key, so a shorter key sorts before a longer one (b, c, aa, bb) even when alphabetical order differs; canonical_json sorts alphabetically (aa, b, bb, c) instead. Nested maps follow the same rule at every depth.",
+      "description": "extensions with nested maps whose keys are deliberately out of order. CBOR sorts by encoded key, so a shorter key sorts before a longer one (b, c, aa, bb) even when alphabetical order differs; canonical_json sorts by code unit (aa, b, bb, c) instead. Nested maps follow the same rule at every depth.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -541,7 +541,7 @@
     },
     {
       "id": "extensions-unicode-keys",
-      "description": "extensions with non-ASCII keys. Keys are compared as encoded CBOR text strings, so the length header decides first: 'z' (1 byte), then 'é' (2 bytes), then '東' (3 bytes). canonical_json sorts by code point instead (z, é, 東), which coincides here; the sorted-by-length order is what the CBOR bytes follow.",
+      "description": "extensions with non-ASCII keys. Keys are compared as encoded CBOR text strings, so the length header decides first: 'z' (1 byte), then 'é' (2 bytes), then '東' (3 bytes). canonical_json sorts by UTF-16 code unit instead (z, é, 東), which coincides here; the sorted-by-length order is what the CBOR bytes follow.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -562,8 +562,50 @@
       "sha256": "320f5fa202266c4352a7bc5ae7574b640c5d6adc6c6bde27921203633d5ace75"
     },
     {
+      "id": "canonical-json-number-forms",
+      "description": "Numbers whose RFC 8785 form differs from a general-purpose JSON library's. canonical_json writes 1e-7 and 0.000001 as ECMAScript does; Python's json module writes 1e-07 and 1e-06. The CBOR bytes are unaffected: both are float64.",
+      "payload": {
+        "lp_version": "0.3.0",
+        "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+        "location_type": "coordinate-decimal+lon-lat",
+        "location": [
+          1e-07,
+          51.4778
+        ],
+        "extensions": {
+          "micro": 1e-06,
+          "pico": 1.5e-10
+        }
+      },
+      "canonical_json": "{\"extensions\":{\"micro\":0.000001,\"pico\":1.5e-10},\"location\":[1e-7,51.4778],\"location_type\":\"coordinate-decimal+lon-lat\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
+      "cbor_hex": "a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6e82fb3e7ad7f29abcaf48fb4049bd288ce703b06a657874656e73696f6e73a2647069636ffb3de49da7e361ce4c656d6963726ffb3eb0c6f7a0b5ed8d6a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c6f6e2d6c6174",
+      "base64url": "pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvs-etfymryvSPtASb0ojOcDsGpleHRlbnNpb25zomRwaWNv-z3knafjYc5MZW1pY3Jv-z6wxvegte2NamxwX3ZlcnNpb25lMC4zLjBtbG9jYXRpb25fdHlwZXgaY29vcmRpbmF0ZS1kZWNpbWFsK2xvbi1sYXQ",
+      "sha256": "d06844730af4ed831937fabf10f8595396a2cb75dc0cfdd152fa2ddc8bbb993a"
+    },
+    {
+      "id": "canonical-json-astral-keys",
+      "description": "extensions keys outside the Basic Multilingual Plane. RFC 8785 sorts member names by UTF-16 code units, so U+1F600 (surrogates D83D DE00) sorts before U+FB01; sorting by code point would put U+FB01 first. CBOR sorts by encoded key, where U+FB01 (3 UTF-8 bytes) comes before U+1F600 (4 bytes).",
+      "payload": {
+        "lp_version": "0.3.0",
+        "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+        "location_type": "coordinate-decimal+lon-lat",
+        "location": [
+          -74.006,
+          40.7128
+        ],
+        "extensions": {
+          "ﬁ": "ligature",
+          "😀": "emoji"
+        }
+      },
+      "canonical_json": "{\"extensions\":{\"😀\":\"emoji\",\"ﬁ\":\"ligature\"},\"location\":[-74.006,40.7128],\"location_type\":\"coordinate-decimal+lon-lat\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
+      "cbor_hex": "a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6e82fbc05280624dd2f1aafb40445b3d07c84b5e6a657874656e73696f6e73a263efac81686c6967617475726564f09f988065656d6f6a696a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c6f6e2d6c6174",
+      "base64url": "pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpleHRlbnNpb25zomPvrIFobGlnYXR1cmVk8J-YgGVlbW9qaWpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0",
+      "sha256": "48d0b7058e64607a79caf013749c7f31443e2b3027a371ec9e312f7154d056ae"
+    },
+    {
       "id": "deprecated-proof-object",
-      "description": "Deprecated proof object {stamp_types, stamps}, still accepted by the schema until the next MAJOR version. Encoded like any other nested map.",
+      "description": "Deprecated proof object {stamp_types, stamps}, still accepted by the schema in every 0.x version of the specification. Encoded like any other nested map.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",

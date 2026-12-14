@@ -9,7 +9,9 @@ every vector it verifies that:
   c. re-encoding the payload with deterministic CBOR yields ``cbor_hex``;
   d. ``base64url`` is the unpadded Base64url of the CBOR bytes;
   e. ``sha256`` is the SHA-256 of the CBOR bytes (not of the Base64url text);
-  f. ``canonical_json`` is the key-sorted, compact rendering of the payload;
+  f. ``canonical_json`` is the RFC 8785 (JCS) rendering of the payload,
+     computed here by a separate implementation that is itself checked
+     against known ECMAScript outputs (JCS_NUMBER_CASES);
   g. ids are unique and kebab-case.
 
 It also cross-checks the documentation: the worked example in
@@ -36,6 +38,7 @@ import base64
 import hashlib
 import json
 import re
+import struct
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -56,6 +59,124 @@ DOC_B64_RE = re.compile(r"^p[A-Za-z0-9_-]{30,}$")
 DOC_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 # Encoded payloads quoted in examples.md.
 EXAMPLES_B64_RE = re.compile(r'"(pGNz[A-Za-z0-9_-]+)"')
+
+
+# Known RFC 8785 / ECMAScript Number::toString outputs, as IEEE 754 bit
+# patterns, taken from Node.js String(x). They pin the number rules that a
+# general-purpose JSON library gets wrong (exponent form, -0, integral values).
+JCS_NUMBER_CASES = [
+    ("0000000000000000", "0"),
+    ("8000000000000000", "0"),
+    ("0000000000000001", "5e-324"),
+    ("8000000000000001", "-5e-324"),
+    ("7fefffffffffffff", "1.7976931348623157e+308"),
+    ("4340000000000000", "9007199254740992"),
+    ("444b1ae4d6e2ef50", "1e+21"),
+    ("44b52d02c7e14af6", "1e+23"),
+    ("3eb0c6f7a0b5ed8d", "0.000001"),
+    ("3e7ad7f29abcaf48", "1e-7"),
+    ("4046800000000000", "45"),
+    ("c05280624dd2f1aa", "-74.006"),
+    ("41b3de4355555553", "333333333.3333332"),
+]
+JCS_KEY_ORDER_CASE = ({"\u20ac": 1, "\r": 2, "\ufb33": 3, "1": 4, "\U0001f600": 5, "\u0080": 6, "\u00f6": 7},
+                      ["\r", "1", "\u0080", "\u00f6", "\u20ac", "\U0001f600", "\ufb33"])
+
+
+def jcs_format_number(x: float) -> str:
+    """ECMAScript Number::toString, found by searching for the shortest
+    round-tripping precision rather than by parsing repr()."""
+    if x != x or x in (float("inf"), float("-inf")):
+        raise ValueError("NaN and Infinity have no JSON form")
+    if x == 0.0:
+        return "0"
+    sign = "-" if x < 0 else ""
+    x = abs(x)
+    for precision in range(1, 18):
+        sci = f"{x:.{precision - 1}e}"
+        if float(sci) == x:
+            break
+    digits_part, exponent = sci.split("e")
+    digits = digits_part.replace(".", "").rstrip("0") or "0"
+    n = int(exponent) + 1
+    k = len(digits)
+    if k <= n <= 21:
+        return sign + digits + "0" * (n - k)
+    if 0 < n <= 21:
+        return sign + digits[:n] + "." + digits[n:]
+    if -6 < n <= 0:
+        return sign + "0." + "0" * -n + digits
+    exp = n - 1
+    mantissa = digits if k == 1 else digits[0] + "." + digits[1:]
+    return f"{sign}{mantissa}e{'+' if exp > 0 else '-'}{abs(exp)}"
+
+
+def jcs_escape(s: str) -> str:
+    out = ['"']
+    for ch in s:
+        cp = ord(ch)
+        if 0xD800 <= cp <= 0xDFFF:
+            raise ValueError("lone surrogate")
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif cp < 0x20:
+            short = {0x08: "\\b", 0x09: "\\t", 0x0A: "\\n", 0x0C: "\\f", 0x0D: "\\r"}
+            out.append(short.get(cp, f"\\u{cp:04x}"))
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def utf16_units(s: str) -> List[int]:
+    units: List[int] = []
+    for ch in s:
+        cp = ord(ch)
+        if cp > 0xFFFF:
+            cp -= 0x10000
+            units += [0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF)]
+        else:
+            units.append(cp)
+    return units
+
+
+def jcs(value: Any) -> str:
+    """RFC 8785 canonical JSON."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if isinstance(value, (int, float)):
+        if isinstance(value, int) and abs(value) > 2**53 - 1:
+            raise ValueError("integer outside the I-JSON range")
+        return jcs_format_number(float(value))
+    if isinstance(value, str):
+        return jcs_escape(value)
+    if isinstance(value, list):
+        return "[" + ",".join(jcs(v) for v in value) + "]"
+    if isinstance(value, dict):
+        members = sorted(value.items(), key=lambda item: utf16_units(item[0]))
+        return "{" + ",".join(jcs_escape(k) + ":" + jcs(v) for k, v in members) + "}"
+    raise TypeError(type(value).__name__)
+
+
+def check_jcs_self_test() -> List[str]:
+    """Check the JCS implementation above against known outputs."""
+    failures: List[str] = []
+    for bits, expected in JCS_NUMBER_CASES:
+        x = struct.unpack(">d", bytes.fromhex(bits))[0]
+        got = jcs_format_number(x)
+        if got != expected:
+            failures.append(f"jcs self-test: {bits} gives {got!r}, expected {expected!r}")
+    members, order = JCS_KEY_ORDER_CASE
+    expected = "{" + ",".join(jcs_escape(k) + ":" + str(members[k]) for k in order) + "}"
+    if jcs(members) != expected:
+        failures.append("jcs self-test: member order is not by UTF-16 code units")
+    if jcs("\u0007\n\"\\\u007f/") != '"\\u0007\\n\\"\\\\\u007f/"':
+        failures.append("jcs self-test: string escaping differs from RFC 8785 section 3.2.2.2")
+    return failures
 
 
 def b64url_nopad(data: bytes) -> str:
@@ -241,9 +362,13 @@ def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
         failures.append("sha256 is not the SHA-256 of the CBOR bytes")
 
     # (f) canonical JSON
-    expected_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    if vec["canonical_json"] != expected_json:
-        failures.append("canonical_json does not match key-sorted compact JSON of payload")
+    try:
+        expected_json = jcs(payload)
+    except (ValueError, TypeError) as exc:
+        failures.append(f"payload has no RFC 8785 form: {exc}")
+    else:
+        if vec["canonical_json"] != expected_json:
+            failures.append("canonical_json is not the RFC 8785 (JCS) rendering of payload")
 
     return failures
 
@@ -335,6 +460,7 @@ def main() -> int:
     failures.extend(check_must_reject(validator))
     failures.extend(check_srs(validator))
     failures.extend(check_lp_version(validator))
+    failures.extend(check_jcs_self_test())
 
     if not vectors:
         failures.append("<file>: no vectors found")

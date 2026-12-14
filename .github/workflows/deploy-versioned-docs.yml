@@ -30,6 +30,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The schema's $id names the tag v<VERSION>, so a release tag must match
+      # the VERSION file it was cut from.
+      - name: Check the tag matches VERSION
+        run: |
+          if [ -f VERSION ] && [ "${GITHUB_REF_NAME#v}" != "$(tr -d '[:space:]' < VERSION)" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)."
+            exit 1
+          fi
+
       - name: Fetch gh-pages branch
         run: git fetch origin gh-pages:gh-pages || echo "gh-pages does not exist yet"
 

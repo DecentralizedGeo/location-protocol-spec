@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/refs/heads/main/json-schema/schema.json",
+  "$id": "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/refs/tags/v0.3.0/json-schema/schema.json",
   "title": "Location Protocol Payload",
   "description": "A complete schema for a Location Protocol record payload.",
   "type": "object",
@@ -270,7 +270,7 @@
     },
     "proof": {
       "type": "object",
-      "description": "Deprecated: replaced by the top-level stamp_type and stamp fields (proof.stamp_types maps to stamp_type, proof.stamps to stamp). Accepted for backward compatibility until the next MAJOR version. New payloads SHOULD NOT include it.",
+      "description": "Deprecated: replaced by the top-level stamp_type and stamp fields (proof.stamp_types maps to stamp_type, proof.stamps to stamp). Accepted for backward compatibility in every 0.x version of the specification and removed in 1.0.0. New payloads SHOULD NOT include it.",
       "properties": {
         "stamp_types": { "type": "string" },
         "stamps": { "type": "string" }

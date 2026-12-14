@@ -73,7 +73,7 @@ const schemaString =
 ```
 
 - `lp_version` is the semantic version string (e.g., `"0.3.0"`), as required by the [data model](../specification/data-model.md).
-- `location` is the payload's `location` value. When it is not already a string, it is serialized as canonical JSON: keys sorted at every level and no insignificant whitespace, as in step 2 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. The same value then produces the same on-chain string in every client.
+- `location` is the payload's `location` value. When it is not already a string, writers MUST serialize it with the JSON Canonicalization Scheme ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), as in step 2 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. RFC 8785 fixes key order, number formatting and string escaping, so the same value produces the same on-chain string in every conforming client.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
 
@@ -85,7 +85,10 @@ const extendedSchemaString =
 ```
 
 !!! note "Alternative: single-payload schema"
-    An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register `"string locationPayload"`. Its value is the complete payload encoded per the [encoding guide](../implementation/encoding.md). The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.
+    An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register `"string locationPayload"`. Its value is the complete payload as the unpadded Base64url string from step 4 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.
+
+!!! warning "Field-level attestations do not sign the payload hash"
+    With the field-level schema, the attestation carries the payload's fields, not its CBOR bytes. An EAS signature or transaction covers those ABI-encoded fields; it does not cover the [payload hash](../implementation/encoding.md#payload-hashing). Verify such an attestation as described under [Verifying an Off-chain Attestation](#verifying-an-off-chain-attestation) or with an on-chain lookup, not by recomputing a payload hash. See [What a Signature Covers](../implementation/encoding.md#what-a-signature-covers).
 
 **2. Register the Schema**
 
@@ -131,13 +134,14 @@ The `SchemaEncoder` class is used to encode the structured payload data into a f
 
 ```typescript
 import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
+import canonicalize from "canonicalize"; // RFC 8785 (JCS)
 
 // 1. Define the data payload matching the schema
 const locationPayload = [
   { name: "lp_version", value: "0.3.0", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
-  { name: "location", value: JSON.stringify([-103.771556, 44.967243]), type: "string" },
+  { name: "location", value: canonicalize([-103.771556, 44.967243]), type: "string" },
 ];
 
 // 2. Initialize the SchemaEncoder with the schema string
@@ -206,7 +210,7 @@ console.log("Decoded Data:", decodedData);
 
 ### Off-chain Attestations
 
-An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. It is the signature layer referred to in [Verification Procedures](../implementation/encoding.md#verification-procedures).
+An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. Its signature is an EIP-712 signature over the attestation message, not over the Location Protocol payload hash (see [What a Signature Covers](../implementation/encoding.md#what-a-signature-covers)).
 
 #### Structure
 

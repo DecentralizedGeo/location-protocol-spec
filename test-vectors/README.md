@@ -13,7 +13,7 @@ The hash is computed over the **CBOR bytes**, not over the Base64url string.
 | `id` | Unique kebab-case identifier |
 | `description` | What the vector exercises |
 | `payload` | The input payload (valid against `json-schema/schema.json`) |
-| `canonical_json` | Key-sorted, compact rendering of the payload (step 2 of the pipeline; never hashed) |
+| `canonical_json` | RFC 8785 (JCS) rendering of the payload (step 2 of the pipeline; never hashed) |
 | `cbor_hex` | Deterministic CBOR encoding of `payload`, lower-case hex |
 | `base64url` | Unpadded Base64url of the CBOR bytes |
 | `sha256` | Lower-case hex SHA-256 of the CBOR bytes |
@@ -26,6 +26,7 @@ for v in load("encoding.json").vectors:
     assert hex(cbor) == v.cbor_hex
     assert base64url_nopad(cbor) == v.base64url
     assert hex(sha256(cbor)) == v.sha256             # over CBOR bytes, not base64url
+    assert jcs(v.payload) == v.canonical_json        # RFC 8785; only where a JSON string is needed
 ```
 
 Decoding `cbor_hex` should also give back `payload`. Compare numbers by value after decoding.
@@ -34,11 +35,13 @@ Decoding `cbor_hex` should also give back `payload`. Compare numbers by value af
 
 RFC 8949 section 4.2.1 requires the shortest form: integers use the smallest CBOR width, and floats use the shortest IEEE 754 width (half, single or double) that represents the value exactly. For example `0.5` is a half-precision float (`f93800`) and `-74.006` is a double. Many libraries do not do this by default. The vectors were cross-checked with Python `cbor2` (`canonical=True`) and JavaScript `cborg` (`rfc8949EncodeOptions`); `cbor-x` with default options does not sort keys, emits doubles where a shorter float is exact, and encodes integers above 2^32 as doubles unless given a `BigInt`.
 
+`canonical_json` follows RFC 8785, which writes numbers as ECMAScript does. The vector `canonical-json-number-forms` holds values that a general-purpose JSON library writes differently (`1e-7` and `0.000001`, where Python's `json` writes `1e-07` and `1e-06`), and `canonical-json-astral-keys` holds keys whose RFC 8785 order (by UTF-16 code unit) differs from code point order. The `canonical_json` values were cross-checked with JavaScript `JSON.stringify` on recursively key-sorted objects.
+
 ## Generation and checking
 
 - `scripts/generate_test_vectors.py` writes `encoding.json`; `--check` fails if the committed file differs from what the generator produces. Every vector's `lp_version` is the spec version from the `VERSION` file at the repository root, so the vectors' bytes and hashes change with each version.
 - `scripts/sync_lp_version.py` brings every `lp_version` example in the README, the docs and the schema in line with `VERSION`, regenerates `encoding.json`, and updates the CBOR, Base64url and SHA-256 values quoted in `encoding.md` and `examples.md`. After changing `VERSION`, run it once; `--check` fails CI if anything is out of step.
-- `scripts/validate_test_vectors.py` is an independent checker. It validates each payload against the schema, re-derives CBOR, Base64url, SHA-256 and canonical JSON, checks ids, and cross-checks the worked examples in `encoding.md` and `examples.md` against their vectors. It also runs a short list of must-reject payloads (H3 values with a `9`/`a`/`b` prefix, wrong length or uppercase, geohashes that are empty, 14 characters, uppercase or contain an invalid letter, `srs` values that are not an HTTP(S) URI or a URN, such as `EPSG:4326`, `lp_version` values that are not a SemVer `major.minor.patch` version with an optional pre-release suffix (leading zeros, empty pre-release identifiers, build metadata, non-ASCII digits), any of these with a trailing newline, and `coordinate-decimal+lat-lon` values that are not an array of two numbers), so loosening those schema patterns fails CI. Must-accept lists for `lp_version` (releases and pre-releases such as `0.3.0-rc.1`) and for `srs` (both OGC forms and a non-OGC registry URI) fails CI if the pattern is tightened to OGC identifiers only.
+- `scripts/validate_test_vectors.py` is an independent checker. It validates each payload against the schema, re-derives CBOR, Base64url, SHA-256 and canonical JSON (with its own RFC 8785 implementation, which it first checks against known ECMAScript outputs), checks ids, and cross-checks the worked examples in `encoding.md` and `examples.md` against their vectors. It also runs a short list of must-reject payloads (H3 values with a `9`/`a`/`b` prefix, wrong length or uppercase, geohashes that are empty, 14 characters, uppercase or contain an invalid letter, `srs` values that are not an HTTP(S) URI or a URN, such as `EPSG:4326`, `lp_version` values that are not a SemVer `major.minor.patch` version with an optional pre-release suffix (leading zeros, empty pre-release identifiers, build metadata, non-ASCII digits), any of these with a trailing newline, and `coordinate-decimal+lat-lon` values that are not an array of two numbers), so loosening those schema patterns fails CI. Must-accept lists for `lp_version` (releases and pre-releases such as `0.3.0-rc.1`) and for `srs` (both OGC forms and a non-OGC registry URI) fails CI if the pattern is tightened to OGC identifiers only.
 
 Both run in CI. Locally: `pip install "jsonschema>=4.26,<5" "cbor2>=6.3,<7"`, then run the scripts from the repository root.
 

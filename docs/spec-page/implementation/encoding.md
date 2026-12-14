@@ -7,12 +7,12 @@ Deterministic serialization is critical for ensuring that a payload's hash and s
 **Field Ordering**
 The bytes that are hashed and signed are CBOR, so CBOR's rules govern map key order. Map keys are ordered by the deterministic encoding rules of [RFC 8949 §4.2.1](https://www.rfc-editor.org/rfc/rfc8949#section-4.2.1): bytewise-lexicographic comparison of the encoded keys. This applies to the top-level payload object and any nested objects within it. Implementations MUST rely on a CBOR library's canonical/deterministic mode rather than pre-sorting JSON text.
 
-The canonical JSON rendering described in step 2 (keys sorted alphabetically) is used only where a JSON string is needed, such as the `location` string in the field-level EAS schema. Hashes and signatures are computed over CBOR bytes, never over JSON text, and the two key orders can differ (see the worked example).
+The canonical JSON rendering described in step 2 ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), which sorts member names by their UTF-16 code units) is used only where a JSON string is needed, such as the `location` string in the field-level EAS schema. The payload hash is computed over CBOR bytes, never over JSON text, and the two key orders can differ (see the worked example).
 
 **Deterministic Encoding**
 The goal of serialization is to produce an identical binary output from any implementation given the same logical input. Common sources of non-determinism must be eliminated:
 
-- **JSON Formatting**: Wherever a JSON string is produced (step 2), it must be compact, with no insignificant whitespace (e.g., newlines or extra spaces between keys, values, and separators). Whitespace is irrelevant to the CBOR encoding itself, which is built from the parsed data, not the JSON text.
+- **JSON Formatting**: Wherever a JSON string is produced (step 2), it MUST be the RFC 8785 canonical form, which has no insignificant whitespace and fixes how numbers and strings are written. Whitespace is irrelevant to the CBOR encoding itself, which is built from the parsed data, not the JSON text.
 - **String and Number Purity**: String values must not contain leading or trailing whitespace. Numeric values should use a standard representation without leading zeros (e.g., `0.5` not `0.50` or `.5`).
 
 **Payload Size Constraints**
@@ -38,32 +38,47 @@ graph TD
 ```
 
 1. **Construct JSON Payload**: Create the Location Payload as a standard JSON object according to the protocol's data model specification.
-2. **Create Canonical JSON String**: Where a JSON string is required (for example, the `location` value in the field-level EAS schema, or for display), convert the JSON value into a compact, canonical string. This involves sorting all keys alphabetically at every level and removing all insignificant whitespace. This string is not the input to step 3 and is never hashed as the payload.
+2. **Create Canonical JSON String**: Where a JSON string is required (for example, the `location` value in the field-level EAS schema), implementations MUST produce it with the JSON Canonicalization Scheme (JCS), [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785). JCS removes all insignificant whitespace, sorts object members by the UTF-16 code units of their names at every level, writes numbers as ECMAScript does (`1e-7`, not `1e-07`; `45`, not `45.0`), and escapes only the characters that JSON requires. Sorting keys with a general-purpose JSON library is not enough: libraries differ in how they write numbers and in how they order non-ASCII keys, so they can produce different strings for the same value. Use an RFC 8785 library, such as `canonicalize` for JavaScript. JCS treats every number as an IEEE 754 double, so an integer above 2<sup>53</sup> − 1 has no exact canonical form. This string is not the input to step 3 and is never hashed as the payload.
 3. **Encode to Deterministic CBOR**: Encode the payload data item (the JSON object, as a CBOR map) into a binary format using the Concise Binary Object Representation (CBOR), following the Core Deterministic Encoding Requirements of [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949#section-4.2). Implementations must use a deterministic encoding to ensure a single, valid encoding for any given data item. Do not CBOR-encode the JSON text from step 2, which would produce a CBOR text string rather than a map.
 4. **Encode to Base64url**: The resulting binary CBOR data is encoded into a Base64url string without padding, as defined in [RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5). This step ensures the binary data can be safely transmitted within text-based formats like JSON or URLs. It is a transport encoding only: the hash is computed over the CBOR bytes, not over the Base64url string.
 5. **EAS Schema Encoding**: When creating an on-chain attestation with the Ethereum Attestation Service (EAS), the payload data must be further encoded to match the registered EAS schema. The EAS SDK's `SchemaEncoder` packs the payload fields according to their defined types (e.g., `string`, `bytes32`, `uint256`), producing a final `bytes` object for the attestation's `data` field.
 
 ### Verification Procedures
 
-Payload integrity and authenticity are verified using cryptographic hashing and digital signatures. This process allows any third party to confirm that a payload has not been tampered with and originated from the claimed attester.
+Signing is optional, and a signed Location Record is verified with the signature scheme that signed it. What that scheme signs depends on how the record is carried, so this section first defines the payload hash, then says which bytes a signature covers in each case.
 
-**Payload Hashing**
+#### Payload Hashing
+
 A cryptographic hash serves as a unique and fixed-size fingerprint of the payload.
 
 - **Procedure**: The hash is generated from the deterministic CBOR binary data (result of Step 3 in the encoding process).
-- **Algorithm**: SHA-256, following [NIST best practices](https://csrc.nist.gov/projects/hash-functions). Signature schemes layered on top, such as EAS/EIP-712, may internally use their own digest (Keccak-256); that is defined by the attestation layer (for EAS, see [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations)), not by Location Protocol payload hashing.
+- **Algorithm**: SHA-256, following [NIST best practices](https://csrc.nist.gov/projects/hash-functions).
 
-> **Pseudocode: Hashing** > `payload_hash = SHA256(canonical_cbor_payload)`
+```text
+payload_hash = SHA256(deterministic_cbor(payload))
+```
 
-**Digital Signatures**
-A digital signature provides proof of origin and integrity. It binds the identity of the signer to a specific payload hash.
+#### What a Signature Covers
 
-- **Signature Generation**: The signer uses their private key to sign the payload hash (not the full payload). This is a standard, efficient practice.
-- **Verification**: A verifier can use the signer's public key to confirm that the signature corresponds to the hash of the received payload.
+A [digital signature](../introduction/core-concepts.md) covers the bytes that its signature scheme defines. A Location Protocol payload is signed in one of these ways:
 
-1. The verifier independently re-calculates the payload hash from the received payload using the specified serialization and hashing rules.
-2. The verifier checks the signature against the re-calculated hash using the signer's public key (or address) and the verification algorithm of the signature scheme in use, such as ECDSA.
-3. If the signature verifies, the payload is considered authentic and its integrity is verified.
+| How the record is carried | What is signed | How it is verified |
+| --- | --- | --- |
+| **Payload signature**: the payload as CBOR bytes or a Base64url string, with a signature alongside it | The 32-byte payload hash | [Verifying a payload signature](#verifying-a-payload-signature), below |
+| **EAS attestation, field-level schema** (the [reference schema](../appendices/eas-integration.md#schema-registration)) | Off-chain: the EIP-712 digest of the attestation message, whose `data` holds the payload fields ABI-encoded by the EAS schema. On-chain: the attester's transaction. No CBOR and no payload hash are involved. | [Verifying an Off-chain Attestation](../appendices/eas-integration.md#verifying-an-off-chain-attestation), or a lookup on the EAS contract |
+| **EAS attestation, single-payload schema** (`string locationPayload`) | As for the field-level schema. Because `data` holds the payload's Base64url string, the signature also covers the canonical CBOR bytes. | As for the field-level schema; the payload hash can then be recomputed from the decoded bytes |
+
+A field-level EAS attestation does not carry the payload's CBOR bytes, and its signature does not cover the payload hash. A verifier MUST verify it as an EAS attestation, and MUST NOT treat a payload hash computed from its decoded fields as signed. An application that needs a signature over the payload hash, for example to verify the same signature outside EAS, uses a payload signature or the single-payload schema.
+
+EIP-712, which EAS uses, computes its own Keccak-256 digest over the attestation message. That digest is defined by the attestation layer (for EAS, see [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations)), not by Location Protocol payload hashing.
+
+#### Verifying a Payload Signature
+
+For a payload signature, the payload hash is the message that the signature scheme signs. The signer signs these 32 bytes with their private key; a scheme that hashes its input again, such as Ed25519 or Ethereum's `personal_sign` (EIP-191), does so over these 32 bytes. The choice of scheme, and how the signature and the signer's public key or address travel with the payload, are defined by the application, not by this specification.
+
+1. The verifier recomputes the payload hash. If it received the CBOR bytes or their Base64url string, it hashes those bytes. If it received the payload as JSON, it first encodes it as in step 3.
+2. The verifier checks the signature against the recomputed hash with the signer's public key (or address), using the verification algorithm of the signature scheme, such as ECDSA. It obtains that key or address from a source it trusts, not from the record itself.
+3. If the signature verifies, the payload has not changed since it was signed, and it was signed with the private key that matches that public key. As for any [digital signature](../introduction/core-concepts.md), this does not establish who holds the key or whether the location claim is true.
 
 ### Code Snippets and Examples
 
@@ -84,7 +99,7 @@ This example illustrates the end-to-end encoding and hashing process using a Geo
 }
 ```
 
-**2. Canonical JSON String (keys sorted alphabetically; shown formatted here for readability, but compact with no whitespace in use)**
+**2. Canonical JSON String (RFC 8785; shown formatted here for readability, but compact with no whitespace in use)**
 
 ```json
 {
@@ -98,7 +113,7 @@ This example illustrates the end-to-end encoding and hashing process using a Geo
 
 **3. Deterministic CBOR Representation (as hex)**
 
-The CBOR map keys are in RFC 8949 deterministic order (shorter encoded keys first: `srs`, `location`, `lp_version`, `location_type`, `event_timestamp`), which differs from the alphabetical order of the JSON rendering in step 2.
+The CBOR map keys are in RFC 8949 deterministic order (shorter encoded keys first: `srs`, `location`, `lp_version`, `location_type`, `event_timestamp`), which differs from the order of the RFC 8785 rendering in step 2 (alphabetical, for these ASCII keys).
 
 ```
 a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6ea2647479706565506f696e746b636f6f7264696e6174657382fbc059f1612c6ac216fb40467bce9e5e24796a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f747970656d67656f6a736f6e2d706f696e746f6576656e745f74696d657374616d701a685c83a8
@@ -124,7 +139,7 @@ A set of golden test vectors is published in the [`test-vectors/`](https://githu
 
 The protocol is designed to be extensible with custom fields. The serialization rules ensure forward compatibility.
 
-- **Handling Custom Fields**: Any additional fields, whether standard extensions or user-defined, are encoded like any other field and take part in the deterministic key ordering of step 3 (and in the alphabetical sorting of step 2, wherever a canonical JSON string is produced).
+- **Handling Custom Fields**: Any additional fields, whether standard extensions or user-defined, are encoded like any other field and take part in the deterministic key ordering of step 3 (and in the RFC 8785 member ordering of step 2, wherever a canonical JSON string is produced).
 - **Interoperability**: Implementations that do not recognize a custom field can still correctly serialize and verify the payload, as the rules apply universally. To promote wider adoption, new fields should be proposed and documented via the official extensibility framework.
 
 ---

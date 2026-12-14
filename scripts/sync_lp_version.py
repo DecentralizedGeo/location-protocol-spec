@@ -9,7 +9,9 @@ shows an example payload, and regenerates what depends on it:
   - ``lp_version`` values in payload examples in README.md and
     docs/spec-page/ (JSON, TypeScript and Python forms, and the EAS
     ``SchemaEncoder`` row), plus "e.g." mentions on lines about lp_version;
-  - the ``examples`` of the lp_version definition in json-schema/schema.json;
+  - the ``examples`` of the lp_version definition in json-schema/schema.json,
+    and the schema's ``$id``, which names the release tag ``v<VERSION>`` so
+    that each released schema identifies itself by its version;
   - the payload in scripts/generate_encoding_example.py;
   - test-vectors/encoding.json, via scripts/generate_test_vectors.py, which
     reads VERSION itself;
@@ -57,6 +59,12 @@ EG_LINE_RE = re.compile(r"lp_version|specification version", re.IGNORECASE)
 SCHEMA_EXAMPLES_RE = re.compile(
     r'("lp_version":\s*\{[^{}]*?"examples":\s*\[)"(' + VALUE + r')"'
 )
+# The schema's "$id": the raw file at the release tag for this version.
+SCHEMA_ID_URL = (
+    "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/"
+    "refs/tags/v{version}/json-schema/schema.json"
+)
+SCHEMA_ID_RE = re.compile(r'("\$id":\s*)"[^"]*"')
 
 # Lines quoting the worked example's encodings in encoding.md (same shapes the
 # validator looks for), and the encoded payloads in examples.md.
@@ -88,7 +96,12 @@ def rewrite_examples(text: str, version: str) -> str:
 
 
 def rewrite_schema(text: str, version: str) -> str:
-    return SCHEMA_EXAMPLES_RE.sub(lambda m: f'{m.group(1)}"{version}"', text)
+    text = SCHEMA_EXAMPLES_RE.sub(lambda m: f'{m.group(1)}"{version}"', text)
+    schema_id = SCHEMA_ID_URL.format(version=version)
+    text, count = SCHEMA_ID_RE.subn(lambda m: f'{m.group(1)}"{schema_id}"', text, count=1)
+    if count != 1:
+        raise SystemExit("schema.json: no \"$id\" found.")
+    return text
 
 
 def load_generator():

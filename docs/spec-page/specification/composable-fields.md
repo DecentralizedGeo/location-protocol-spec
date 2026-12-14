@@ -112,7 +112,7 @@ The following snippets define the schema for the optional composable fields.
 
 ### Proof Extension Framework
 
-The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, `stamp_type` and `stamp`. A **stamp** is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the base record signature.
+The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, `stamp_type` and `stamp`. A **stamp** is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the signature on the record itself, when it has one.
 
 A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them.
 
@@ -152,7 +152,7 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 Earlier versions of this specification grouped these fields under a `proof` object, as `proof.stamp_types` and `proof.stamps`. That object is **deprecated**:
 
 - `proof.stamp_types` maps to `stamp_type`, and `proof.stamps` maps to `stamp`.
-- The schema accepts `proof` until the next MAJOR version. New payloads SHOULD NOT include it.
+- The schema accepts `proof` in every 0.x version of this specification, and version 1.0.0 removes it. New payloads SHOULD NOT include it.
 - Parsers that find `proof` SHOULD read it as the equivalent flat fields and report a warning. If a payload carries both, the flat fields take precedence.
 
 ### Usage Patterns

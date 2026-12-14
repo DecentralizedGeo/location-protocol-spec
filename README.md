@@ -94,6 +94,8 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 
 **[🗂️ Location Type Registry](./docs/spec-page/specification/location-types.md)** — Supported spatial data formats (GeoJSON, H3, coordinates, etc.)
 
+**[📝 Changelog](./CHANGELOG.md)** — What changed in each release, with migration notes for breaking changes
+
 ## Examples
 
 **Minimal GeoJSON location:**

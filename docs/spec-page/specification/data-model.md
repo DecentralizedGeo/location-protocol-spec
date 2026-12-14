@@ -14,6 +14,7 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
   - This field is **required**.
   - The value MUST be a [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) version: `major.minor.patch`, optionally followed by a pre-release suffix (e.g., "1.2.0" or "1.2.0-rc.1"). Numeric parts have no leading zeros. Build metadata (`+…`) is not allowed.
   - The value is the version of this specification that the payload follows, including any pre-release suffix of a release candidate.
+  - Validators use it to select the schema for that version (see [Validation Procedure](schemas.md#validation-procedure)).
 
 **`srs`**
 
