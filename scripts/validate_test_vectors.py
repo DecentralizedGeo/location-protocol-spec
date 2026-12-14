@@ -6,7 +6,9 @@ every vector it verifies that:
 
   a. the payload validates against json-schema/schema.json (Draft 07);
   b. decoding ``cbor_hex`` yields exactly the payload;
-  c. re-encoding the payload with deterministic CBOR yields ``cbor_hex``;
+  c. re-encoding the payload with deterministic CBOR, after applying the
+     whole-number rule, yields ``cbor_hex``, and the CBOR holds no float
+     that the rule says must be an integer;
   d. ``base64url`` is the unpadded Base64url of the CBOR bytes;
   e. ``sha256`` is the SHA-256 of the CBOR bytes (not of the Base64url text);
   f. ``canonical_json`` is the RFC 8785 (JCS) rendering of the payload,
@@ -37,6 +39,7 @@ import argparse
 import base64
 import hashlib
 import json
+import math
 import re
 import struct
 from pathlib import Path
@@ -183,19 +186,38 @@ def b64url_nopad(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-def integral_floats(value: Any, path: str = "") -> List[str]:
-    """Paths of floats with an integral value (1.0, -74.0).
+SAFE_LIMIT = 9007199254740991  # 2**53 - 1
 
-    JSON cannot tell 1.0 from 1 across languages, yet CBOR encodes them
-    differently, so vectors must not contain them (an open spec question).
-    """
-    if isinstance(value, float) and value.is_integer():
-        return [path or "<root>"]
-    if isinstance(value, dict):
-        return [p for k, v in value.items() for p in integral_floats(v, f"{path}/{k}")]
+
+def must_be_integer(x: float) -> bool:
+    """True if the whole-number rule requires this float to be a CBOR integer."""
+    return math.isfinite(x) and math.floor(x) == x and -SAFE_LIMIT <= x <= SAFE_LIMIT
+
+
+def with_integers(value: Any) -> Any:
+    """The payload with the whole-number rule applied (45.0 -> 45, -0.0 -> 0)."""
     if isinstance(value, list):
-        return [p for i, v in enumerate(value) for p in integral_floats(v, f"{path}[{i}]")]
-    return []
+        return [with_integers(v) for v in value]
+    if isinstance(value, dict):
+        return {k: with_integers(v) for k, v in value.items()}
+    if type(value) is float and must_be_integer(value):
+        return int(math.floor(value))
+    return value
+
+
+def floats_that_must_be_integers(decoded: Any, path: str = "") -> List[str]:
+    """Paths in decoded CBOR where a float breaks the whole-number rule."""
+    found: List[str] = []
+    stack = [(path or "<root>", decoded)]
+    while stack:
+        where, item = stack.pop()
+        if type(item) is float and must_be_integer(item):
+            found.append(where)
+        elif isinstance(item, dict):
+            stack.extend((f"{where}/{k}", v) for k, v in item.items())
+        elif isinstance(item, list):
+            stack.extend((f"{where}[{i}]", v) for i, v in enumerate(item))
+    return sorted(found)
 
 
 CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
@@ -331,9 +353,6 @@ def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
     failures: List[str] = []
     payload = vec["payload"]
 
-    for where in integral_floats(payload):
-        failures.append(f"payload has an integral-valued float at {where} (not allowed in vectors)")
-
     # (a) schema
     for err in sorted(validator.iter_errors(payload), key=lambda e: list(e.absolute_path)):
         loc = "/".join(str(p) for p in err.absolute_path) or "<root>"
@@ -346,11 +365,15 @@ def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
         failures.append("cbor_hex is not valid hex")
         return failures
     try:
-        if cbor2.loads(cbor_bytes) != payload:
-            failures.append("cbor_hex does not decode to payload")
+        decoded = cbor2.loads(cbor_bytes)
     except Exception as exc:  # cbor2 raises several error types on bad input
         failures.append(f"cbor_hex does not decode: {exc}")
-    if cbor2.dumps(payload, canonical=True) != cbor_bytes:
+    else:
+        if decoded != payload:  # compares numbers by value, so 45 == 45.0
+            failures.append("cbor_hex does not decode to payload")
+        for where in floats_that_must_be_integers(decoded):
+            failures.append(f"cbor_hex has a float at {where} that the whole-number rule makes an integer")
+    if cbor2.dumps(with_integers(payload), canonical=True) != cbor_bytes:
         failures.append("deterministic re-encoding of payload differs from cbor_hex")
 
     # (d) base64url

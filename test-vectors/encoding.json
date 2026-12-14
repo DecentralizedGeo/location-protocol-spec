@@ -604,6 +604,29 @@
       "sha256": "48d0b7058e64607a79caf013749c7f31443e2b3027a371ec9e312f7154d056ae"
     },
     {
+      "id": "whole-number-floats",
+      "description": "Whole numbers written as floats. JSON does not distinguish 45.0 from 45, so the whole-number rule encodes every whole number of magnitude at most 2^53 - 1 as a CBOR integer: the coordinates -104.0 and 45.0 encode as 0x3867 and 0x182d, event_timestamp 1750893480.0 as 0x1a685c83a8, 9007199254740991.0 (2^53 - 1) as a 64-bit integer, and -0.0 as 0x00. 1e16 is larger than 2^53 - 1, so it stays a float (float64, 0xfb). canonical_json writes the integers without a fraction, as RFC 8785 does.",
+      "payload": {
+        "lp_version": "0.3.0",
+        "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+        "location_type": "coordinate-decimal+lon-lat",
+        "location": [
+          -104.0,
+          45.0
+        ],
+        "event_timestamp": 1750893480.0,
+        "extensions": {
+          "max_safe": 9007199254740991.0,
+          "negative_zero": -0.0,
+          "too_large": 1e+16
+        }
+      },
+      "canonical_json": "{\"event_timestamp\":1750893480,\"extensions\":{\"max_safe\":9007199254740991,\"negative_zero\":0,\"too_large\":10000000000000000},\"location\":[-104,45],\"location_type\":\"coordinate-decimal+lon-lat\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
+      "cbor_hex": "a663737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6e823867182d6a657874656e73696f6e73a3686d61785f736166651b001fffffffffffff69746f6f5f6c61726765fb4341c37937e080006d6e656761746976655f7a65726f006a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c6f6e2d6c61746f6576656e745f74696d657374616d701a685c83a8",
+      "base64url": "pmNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugjhnGC1qZXh0ZW5zaW9uc6NobWF4X3NhZmUbAB________9pdG9vX2xhcmdl-0NBw3k34IAAbW5lZ2F0aXZlX3plcm8AamxwX3ZlcnNpb25lMC4zLjBtbG9jYXRpb25fdHlwZXgaY29vcmRpbmF0ZS1kZWNpbWFsK2xvbi1sYXRvZXZlbnRfdGltZXN0YW1wGmhcg6g",
+      "sha256": "c17d8b02b77c785cc93a95eb0cdda1503c0b709c773e183b3c9b94386b84da8e"
+    },
+    {
       "id": "deprecated-proof-object",
       "description": "Deprecated proof object {stamp_types, stamps}, still accepted by the schema in every 0.x version of the specification. Encoded like any other nested map.",
       "payload": {

@@ -139,9 +139,20 @@ payload = {
     "location": [-74.0060, 40.7128]
 }
 
+def whole_numbers(value):
+    """Apply the whole-number rule: 45.0 -> 45, -0.0 -> 0 (up to 2**53 - 1)."""
+    if isinstance(value, float) and value.is_integer() and abs(value) <= 2**53 - 1:
+        return int(value)
+    if isinstance(value, dict):
+        return {k: whole_numbers(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [whole_numbers(v) for v in value]
+    return value
+
 # 1. Encode payload to CBOR
-# Use canonical=True for deterministic output
-cbor_data = cbor2.dumps(payload, canonical=True)
+# Use canonical=True for deterministic output. cbor2 encodes 45.0 as a
+# float, so apply the whole-number rule first.
+cbor_data = cbor2.dumps(whole_numbers(payload), canonical=True)
 
 # 2. Encode CBOR to Base64url
 # Standard base64 uses '+' and '/', urlsafe uses '-' and '_'

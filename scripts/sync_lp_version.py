@@ -17,7 +17,10 @@ shows an example payload, and regenerates what depends on it:
     reads VERSION itself;
   - the CBOR hex, Base64url and SHA-256 of the worked example in
     implementation/encoding.md and the encoded payloads in
-    implementation/examples.md, which change with lp_version.
+    implementation/examples.md, which change with lp_version;
+  - the test-vectors link in implementation/encoding.md, which names the
+    release tag ``v<VERSION>`` so that each version's docs link to that
+    version's vectors.
 
 Only values that look like a version (start with a digit) are rewritten, so
 deliberately invalid examples such as ``"lp_version": "v1"`` are left alone.
@@ -65,6 +68,11 @@ SCHEMA_ID_URL = (
     "refs/tags/v{version}/json-schema/schema.json"
 )
 SCHEMA_ID_RE = re.compile(r'("\$id":\s*)"[^"]*"')
+# The test-vectors link in encoding.md: the directory at the release tag.
+VECTORS_URL = "https://github.com/DecentralizedGeo/location-protocol-spec/tree/v{version}/test-vectors"
+VECTORS_LINK_RE = re.compile(
+    r"https://github\.com/DecentralizedGeo/location-protocol-spec/tree/[^/)\s]+/test-vectors"
+)
 
 # Lines quoting the worked example's encodings in encoding.md (same shapes the
 # validator looks for), and the encoded payloads in examples.md.
@@ -112,6 +120,13 @@ def load_generator():
     return module
 
 
+def rewrite_vectors_link(text: str, version: str) -> str:
+    text, count = VECTORS_LINK_RE.subn(VECTORS_URL.format(version=version), text)
+    if count != 1:
+        raise SystemExit(f"encoding.md: expected exactly one test-vectors link, found {count}.")
+    return text
+
+
 def replace_lines(text: str, regex: re.Pattern, new: str, label: str) -> str:
     lines = text.split("\n")
     hits = [i for i, line in enumerate(lines) if regex.match(line.strip())]
@@ -152,6 +167,7 @@ def expected_files(version: str) -> Dict[Path, str]:
         lambda t: replace_lines(t, DOC_HEX_RE, worked["cbor_hex"], "CBOR hex"),
         lambda t: replace_lines(t, DOC_B64_RE, worked["base64url"], "Base64url"),
         lambda t: replace_lines(t, DOC_SHA_RE, worked["sha256"], "SHA-256"),
+        lambda t: rewrite_vectors_link(t, version),
     )
     minimal = by_id["coordinate-decimal-minimal"]["base64url"]
     apply(EXAMPLES_DOC, lambda t: EXAMPLES_B64_RE.sub(f'"{minimal}"', t))

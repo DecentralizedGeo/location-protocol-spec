@@ -344,6 +344,22 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         ),
     ),
     (
+        "whole-number-floats",
+        "Whole numbers written as floats. JSON does not distinguish 45.0 from 45, so the "
+        "whole-number rule encodes every whole number of magnitude at most 2^53 - 1 as a "
+        "CBOR integer: the coordinates -104.0 and 45.0 encode as 0x3867 and 0x182d, "
+        "event_timestamp 1750893480.0 as 0x1a685c83a8, 9007199254740991.0 (2^53 - 1) as a "
+        "64-bit integer, and -0.0 as 0x00. 1e16 is larger than 2^53 - 1, so it stays a "
+        "float (float64, 0xfb). canonical_json writes the integers without a fraction, as "
+        "RFC 8785 does.",
+        payload(
+            "coordinate-decimal+lon-lat",
+            [-104.0, 45.0],
+            event_timestamp=1750893480.0,
+            extensions={"max_safe": 9007199254740991.0, "negative_zero": -0.0, "too_large": 1e16},
+        ),
+    ),
+    (
         "deprecated-proof-object",
         "Deprecated proof object {stamp_types, stamps}, still accepted by the schema in every "
         "0.x version of the specification. Encoded like any other nested map.",
@@ -420,30 +436,31 @@ def canonical_json(value: Any) -> str:
     raise TypeError(f"no JSON form for {type(value).__name__}")
 
 
+def reduce_numbers(value: Any) -> Any:
+    """Apply the whole-number rule of the encoding procedures.
+
+    A float whose value is a whole number of magnitude at most 2**53 - 1
+    becomes an int (so 45.0 -> 45 and -0.0 -> 0); other floats are left
+    for cbor2 to encode in their shortest exact width.
+    """
+    if isinstance(value, float) and value.is_integer() and abs(value) <= MAX_SAFE_INTEGER:
+        return int(value)
+    if isinstance(value, dict):
+        return {k: reduce_numbers(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [reduce_numbers(v) for v in value]
+    return value
+
+
 def encode(body: Dict[str, Any]) -> Dict[str, str]:
     """Run the encoding pipeline on one payload."""
-    cbor_bytes = cbor2.dumps(body, canonical=True)
+    cbor_bytes = cbor2.dumps(reduce_numbers(body), canonical=True)
     return {
         "canonical_json": canonical_json(body),
         "cbor_hex": cbor_bytes.hex(),
         "base64url": base64.urlsafe_b64encode(cbor_bytes).rstrip(b"=").decode("ascii"),
         "sha256": hashlib.sha256(cbor_bytes).hexdigest(),
     }
-
-
-def integral_floats(value: Any, path: str = "") -> List[str]:
-    """Paths of floats with an integral value (1.0, -74.0).
-
-    JSON cannot tell 1.0 from 1 across languages, yet CBOR encodes them
-    differently, so vectors must not contain them (an open spec question).
-    """
-    if isinstance(value, float) and value.is_integer():
-        return [path or "<root>"]
-    if isinstance(value, dict):
-        return [p for k, v in value.items() for p in integral_floats(v, f"{path}/{k}")]
-    if isinstance(value, list):
-        return [p for i, v in enumerate(value) for p in integral_floats(v, f"{path}[{i}]")]
-    return []
 
 
 def build_document(schema_path: Path) -> Dict[str, Any]:
@@ -455,9 +472,6 @@ def build_document(schema_path: Path) -> Dict[str, Any]:
         if vector_id in seen:
             raise SystemExit(f"Duplicate vector id: {vector_id}")
         seen.add(vector_id)
-        floats = integral_floats(body)
-        if floats:
-            raise SystemExit(f"Vector {vector_id} contains integral-valued float(s) at {', '.join(floats)}")
         errors = sorted(validator.iter_errors(body), key=lambda e: list(e.path))
         if errors:
             details = "; ".join(f"{'/'.join(map(str, e.path)) or '<root>'}: {e.message}" for e in errors)
