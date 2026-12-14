@@ -22,7 +22,7 @@ interface LocationPayload {
 
 // Create a new payload instance
 const payload: LocationPayload = {
-  lp_version: "1.0.0",
+  lp_version: "0.3.0",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128], // [longitude, latitude]
@@ -54,7 +54,7 @@ from datetime import datetime, timezone
 
 # Create a payload as a Python dictionary
 payload = {
-    "lp_version": "1.0.0",
+    "lp_version": "0.3.0",
     "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
     "location_type": "coordinate-decimal+lon-lat",
     "location": [-74.0060, 40.7128],
@@ -95,7 +95,7 @@ import { encode, decode } from "cbor-x";
 
 // Payload from the previous example
 const payload = {
-  lp_version: "1.0.0",
+  lp_version: "0.3.0",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128],
@@ -133,7 +133,7 @@ import base64
 import json
 
 payload = {
-    "lp_version": "1.0.0",
+    "lp_version": "0.3.0",
     "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
     "location_type": "coordinate-decimal+lon-lat",
     "location": [-74.0060, 40.7128]
@@ -229,7 +229,7 @@ async function createLocationAttestation(encodedPayload: string) {
 
 // Encoded payload from the previous step
 const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTEuMC4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
+  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
 createLocationAttestation(encodedPayload);
 ```
 
@@ -306,7 +306,7 @@ const ajv = new Ajv();
 const locationProtocolSchema = {
   type: "object",
   properties: {
-    lp_version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+(?![\\s\\S])" },
+    lp_version: { type: "string", pattern: "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?![\\s\\S])" },
     srs: { type: "string" },
     location_type: { type: "string" },
     location: {}, // Can be an array, object, or string depending on location_type
@@ -339,7 +339,7 @@ function verifyPayload(encodedPayload: string): boolean {
 
 // Encoded payload from a trusted source
 const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTEuMC4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
+  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
 const isVerified = verifyPayload(encodedPayload);
 console.assert(isVerified, "Payload verification should succeed");
 ```

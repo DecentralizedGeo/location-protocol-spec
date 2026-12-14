@@ -73,7 +73,7 @@ This example illustrates the end-to-end encoding and hashing process using a Geo
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -91,7 +91,7 @@ This example illustrates the end-to-end encoding and hashing process using a Geo
   "event_timestamp": 1750893480,
   "location": { "coordinates": [-103.771556, 44.967243], "type": "Point" },
   "location_type": "geojson-point",
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
 }
 ```
@@ -101,19 +101,19 @@ This example illustrates the end-to-end encoding and hashing process using a Geo
 The CBOR map keys are in RFC 8949 deterministic order (shorter encoded keys first: `srs`, `location`, `lp_version`, `location_type`, `event_timestamp`), which differs from the alphabetical order of the JSON rendering in step 2.
 
 ```
-a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6ea2647479706565506f696e746b636f6f7264696e6174657382fbc059f1612c6ac216fb40467bce9e5e24796a6c705f76657273696f6e65312e302e306d6c6f636174696f6e5f747970656d67656f6a736f6e2d706f696e746f6576656e745f74696d657374616d701a685c83a8
+a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6ea2647479706565506f696e746b636f6f7264696e6174657382fbc059f1612c6ac216fb40467bce9e5e24796a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f747970656d67656f6a736f6e2d706f696e746f6576656e745f74696d657374616d701a685c83a8
 ```
 
 **4. Base64url-Encoded CBOR (unpadded)**
 
 ```
-pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9uomR0eXBlZVBvaW50a2Nvb3JkaW5hdGVzgvvAWfFhLGrCFvtARnvOnl4keWpscF92ZXJzaW9uZTEuMC4wbWxvY2F0aW9uX3R5cGVtZ2VvanNvbi1wb2ludG9ldmVudF90aW1lc3RhbXAaaFyDqA
+pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9uomR0eXBlZVBvaW50a2Nvb3JkaW5hdGVzgvvAWfFhLGrCFvtARnvOnl4keWpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGVtZ2VvanNvbi1wb2ludG9ldmVudF90aW1lc3RhbXAaaFyDqA
 ```
 
 **5. Hashed Payload (SHA-256 of CBOR bytes)**
 
 ```
-a006a832451386d371c4ceb2e562fda575d9e137efb574cadef1162ff2f92202
+d296a14a894e175f80990ac78725413b5a74e1e584590cd3a363bd7f3ebd82f9
 ```
 
 ### Test Vectors

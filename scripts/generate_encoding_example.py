@@ -10,7 +10,7 @@ import cbor2
 
 def generate_examples_payload():
     payload = {
-        "lp_version": "1.0.0",
+        "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
         "location_type": "coordinate-decimal+lon-lat",
         "location": [-74.006, 40.7128],

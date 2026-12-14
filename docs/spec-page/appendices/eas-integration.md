@@ -72,7 +72,7 @@ const schemaString =
   "string lp_version, string srs, string location_type, string location";
 ```
 
-- `lp_version` is the semantic version string (e.g., `"1.0.0"`), as required by the [data model](../specification/data-model.md).
+- `lp_version` is the semantic version string (e.g., `"0.3.0"`), as required by the [data model](../specification/data-model.md).
 - `location` is the payload's `location` value. When it is not already a string, it is serialized as canonical JSON: keys sorted at every level and no insignificant whitespace, as in step 2 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. The same value then produces the same on-chain string in every client.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
@@ -134,7 +134,7 @@ import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
 
 // 1. Define the data payload matching the schema
 const locationPayload = [
-  { name: "lp_version", value: "1.0.0", type: "string" },
+  { name: "lp_version", value: "0.3.0", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
   { name: "location", value: JSON.stringify([-103.771556, 44.967243]), type: "string" },

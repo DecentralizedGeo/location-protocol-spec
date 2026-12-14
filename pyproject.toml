@@ -4,7 +4,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "location-protocol-specification"
-version = "0.2.0"
+version = "0.3.0"
 description = " A common format for portable, signed records of spatial information — including coordinates, boundaries, imagery, and other geospatial data."
 authors = [{ name = "Decentralized Geospatial" }]
 license = { text = "MIT" }
