@@ -140,25 +140,16 @@ payload = {
 
 def whole_numbers(value):
     """Apply the whole-number rule: 45.0 -> 45, -0.0 -> 0 (up to 2**53 - 1),
-    and larger integers -> float."""
+    and larger integers -> the nearest float."""
     if isinstance(value, float) and value.is_integer() and abs(value) <= 2**53 - 1:
         return int(value)
     if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 2**53 - 1:
-        if int(float(value)) != value:
-            raise ValueError(f"{value} has no exact float form")
         return float(value)
     if isinstance(value, dict):
         return {k: whole_numbers(v) for k, v in value.items()}
     if isinstance(value, list):
         return [whole_numbers(v) for v in value]
     return value
-
-def read_json(text):
-    """Read payload JSON text as JavaScript does: a number above 2**53 - 1
-    is the nearest double, so 1152921504606847000 reads as 2**60."""
-    return json.loads(
-        text, parse_int=lambda s: int(s) if abs(int(s)) <= 2**53 - 1 else float(s)
-    )
 
 # 1. Encode payload to CBOR
 # Use canonical=True for deterministic output. cbor2 encodes 45.0 as a

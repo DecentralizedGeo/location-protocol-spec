@@ -23,9 +23,9 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Type**: `string`
 - **Description**: Contains data or a reference to an external media object, such as a photo, video, or audio recording, that provides evidence or context for the location record. To manage payload size and on-chain costs, it is strongly recommended to use a Content Identifier (CID) from a decentralized storage network like IPFS instead of embedding large media files directly. Using a CID allows for efficient, verifiable, and decentralized handling of large media files.
 - **Constraints**:
-  - When using a CID, the string should follow the standard CID format.
-  - For direct embedding of small files, Base64 encoding is recommended.
-  - Implementations should define and enforce reasonable size limits to maintain performance.
+    - When using a CID, the string should follow the standard CID format.
+    - For direct embedding of small files, Base64 encoding is recommended.
+    - Implementations should define and enforce reasonable size limits to maintain performance.
 
 ---
 
@@ -42,12 +42,12 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Type**: `string`
 - **Description**: A JSON-encoded string containing structured metadata about the location as key-value pairs, or a CID/URI reference resolving to such data. This field enables rich, domain-specific attributes to be attached to location records (e.g., field observations, environmental monitoring data, logistics metadata). The term "attributes" aligns with GIS conventions where features have associated attribute tables.
 - **Constraints**:
-  - When present, the value SHOULD be valid JSON or a valid CID/URI.
-  - If `attributes_schema` is provided, the attributes MUST validate against that schema.
-  - Parsers MAY skip validation if they don't support the referenced schema system.
+    - When present, the value SHOULD be valid JSON or a valid CID/URI.
+    - If `attributes_schema` is provided, the attributes MUST validate against that schema.
+    - Parsers MAY skip validation if they don't support the referenced schema system.
 - **Examples**:
-  - `"{\"height_m\":12.5,\"species\":\"Quercus alba\"}"`
-  - `"bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
+    - `"{\"height_m\":12.5,\"species\":\"Quercus alba\"}"`
+    - `"bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
 
 ---
 
@@ -56,17 +56,17 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Type**: `string`
 - **Description**: A reference to the schema that defines the structure and validation rules for the `attributes` field. This field uses prefix notation to indicate the schema system: `{system}:{namespace}:{identifier}`.
 - **Supported formats**:
-  - `json:inline:{base64}` - Inline JSON Schema, base64 encoded
-  - `ipfs:cid:{cid}` - IPFS-hosted schema document
-  - `eas:{chain}:{uid}` - EAS schema UID (e.g., `eas:base:0xabc123...`)
-  - `atproto:lexicon:{nsid}` - ATProto lexicon (e.g., `atproto:lexicon:app.bsky.feed.post`)
+    - `json:inline:{base64}` - Inline JSON Schema, base64 encoded
+    - `ipfs:cid:{cid}` - IPFS-hosted schema document
+    - `eas:{chain}:{uid}` - EAS schema UID (e.g., `eas:base:0xabc123...`)
+    - `atproto:lexicon:{nsid}` - ATProto lexicon (e.g., `atproto:lexicon:app.bsky.feed.post`)
 - **Constraints**:
-  - This field is only meaningful when `attributes` is also present.
-  - Parsers SHOULD emit warnings (not errors) if validation fails or the schema system is unsupported.
+    - This field is only meaningful when `attributes` is also present.
+    - Parsers SHOULD emit warnings (not errors) if validation fails or the schema system is unsupported.
 - **Examples**:
-  - `"json:inline:eyJ0eXBlIjoib2JqZWN0In0="`
-  - `"ipfs:cid:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
-  - `"eas:base:0xabc123..."`
+    - `"json:inline:eyJ0eXBlIjoib2JqZWN0In0="`
+    - `"ipfs:cid:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
+    - `"eas:base:0xabc123..."`
 
 ### Schema Definitions
 
@@ -126,9 +126,9 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Type**: `string`
 - **Description**: An identifier for the proof mechanism that produced the `stamp`. This string signals to verifiers which validation logic to apply to the `stamp`. Examples might include `proofmode`, `signed_sensor_reading.v1`, or `hardware_attestation.tpm.v2`.
 - **Constraints**:
-  - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
-  - Whoever defines a stamp type MUST publish what its `stamp` holds and how to verify it, because the `stamp_type` is what tells a verifier which validation logic to apply.
-  - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
+    - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
+    - Whoever defines a stamp type MUST publish what its `stamp` holds and how to verify it, because the `stamp_type` is what tells a verifier which validation logic to apply.
+    - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
 
 ---
 
@@ -137,10 +137,10 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Type**: `string`
 - **Description**: The evidence for the location claim, as defined by `stamp_type`. It may hold the stamp data itself (typically Base64 encoded), or a reference to it, such as a Content Identifier (CID) or URI that resolves to the stamp data or proof bundle. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp type's rules.
 - **Constraints**:
-  - The `stamp_type` defines what `stamp` holds: the evidence itself, a reference to it, or either form.
-  - A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.
-  - The value, or the data it references, MUST conform to the schema and validation rules defined by its `stamp_type`.
-  - To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for `media_data`.
+    - The `stamp_type` defines what `stamp` holds: the evidence itself, a reference to it, or either form.
+    - A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.
+    - The value, or the data it references, MUST conform to the schema and validation rules defined by its `stamp_type`.
+    - To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for `media_data`.
 
 ---
 

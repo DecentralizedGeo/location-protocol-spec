@@ -447,11 +447,8 @@ def canonical_json(value: Any) -> str:
 
 
 def large_integer_as_float(value: int) -> float:
-    """An integer above 2**53 - 1 as the float the whole-number rule requires."""
-    as_float = float(value)
-    if int(as_float) != value:
-        raise ValueError(f"integer {value} has no exact float form and cannot appear in a payload")
-    return as_float
+    """An integer above 2**53 - 1 as the nearest float, as the whole-number rule requires."""
+    return float(value)
 
 
 def reduce_numbers(value: Any) -> Any:
@@ -459,7 +456,7 @@ def reduce_numbers(value: Any) -> Any:
 
     A float whose value is a whole number of magnitude at most 2**53 - 1
     becomes an int (so 45.0 -> 45 and -0.0 -> 0), and an int of larger
-    magnitude becomes a float; floats are left for cbor2 to encode in their
+    magnitude becomes the nearest float; floats are left for cbor2 to encode in their
     shortest exact width.
     """
     if isinstance(value, float) and value.is_integer() and abs(value) <= MAX_SAFE_INTEGER:

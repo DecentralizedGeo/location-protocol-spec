@@ -12,14 +12,14 @@ Custom location types MUST follow this pattern (registered types predate it):
 `<namespace>.<type>.v<major>`
 
 - **Namespace**: A prefix indicating the origin and stability of the type.
-  - `lp`: Reserved for core types officially maintained and guaranteed by the Location Protocol.
-  - `community`: Used for experimental or specialized types submitted by the community for broader use.
+    - `lp`: Reserved for core types officially maintained and guaranteed by the Location Protocol.
+    - `community`: Used for experimental or specialized types submitted by the community for broader use.
 - **Type**: A descriptive, lowercase string identifying the data format (e.g., `coordinate-decimal+lon-lat`, `geojson-point`).
 - **v<major>**: A major version number, prefixed with `v`, to denote the revision of the type's specification. This is incremented only for backward-incompatible changes.
 
 ### Location Type Registry
 
-The current implementation uses simple, unversioned string identifiers for `location_type`. A formal registry is in development to standardize these types and manage future extensions. The following table lists the registered types. They predate the naming convention and keep these names.
+The current implementation uses simple, unversioned string identifiers for `location_type`. The following table lists the registered types.
 
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |

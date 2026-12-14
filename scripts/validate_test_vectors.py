@@ -162,8 +162,6 @@ def jcs(value: Any) -> str:
     if value is None:
         return "null"
     if isinstance(value, (int, float)):
-        if isinstance(value, int) and abs(value) > 2**53 - 1 and int(float(value)) != value:
-            raise ValueError("integer with no exact float form")
         return jcs_format_number(float(value))
     if isinstance(value, str):
         return jcs_escape(value)
@@ -213,8 +211,6 @@ def with_integers(value: Any) -> Any:
     if type(value) is float and must_be_integer(value):
         return int(math.floor(value))
     if type(value) is int and abs(value) > SAFE_LIMIT:
-        if int(float(value)) != value:
-            raise ValueError(f"integer {value} has no exact float form")
         return float(value)
     return value
 
