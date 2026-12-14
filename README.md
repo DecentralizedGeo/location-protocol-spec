@@ -138,7 +138,7 @@ Four required fields. Infinite extensions. Works everywhere.
 
 ## Get Started
 
-- **Read the spec**: [docs.astral.global/location-protocol](https://docs.astral.global/location-protocol)
+- **Read the spec**: [spec.decentralizedgeo.org](https://spec.decentralizedgeo.org/)
 - **Implement it**: See [EAS Integration Guide](./docs/spec-page/appendices/eas-integration.md)
 - **Contribute**: Open an issue or PR with proposed extensions or implementations
 - **Join the discussion**: [GitHub Discussions](https://github.com/DecentralizedGeo/location-protocol-spec/discussions)

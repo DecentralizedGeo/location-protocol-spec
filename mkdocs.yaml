@@ -3,7 +3,7 @@ site_description: A common format for portable, signed records of spatial inform
 docs_dir: docs/spec-page
 # Required for the sitemap, which the version selector uses to keep readers on
 # the same page when switching versions. mike builds append /<version>/.
-site_url: https://docs.astral.global/location-protocol/
+site_url: https://spec.decentralizedgeo.org/
 
 theme:
   name: material
