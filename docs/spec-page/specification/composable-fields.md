@@ -46,7 +46,7 @@ These fields can be added to any Location Payload to provide supplementary infor
   - If `attributes_schema` is provided, the attributes MUST validate against that schema.
   - Parsers MAY skip validation if they don't support the referenced schema system.
 - **Examples**:
-  - `"{\"species\": \"Quercus alba\", \"height_m\": 12.5}"`
+  - `"{\"height_m\":12.5,\"species\":\"Quercus alba\"}"`
   - `"bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"`
 
 ---
@@ -126,7 +126,6 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Type**: `string`
 - **Description**: An identifier for the proof mechanism that produced the `stamp`. This string signals to verifiers which validation logic to apply to the `stamp`. Examples might include `proofmode`, `signed_sensor_reading.v1`, or `hardware_attestation.tpm.v2`.
 - **Constraints**:
-  - When `stamp_type` is present, `stamp` MUST also be present.
   - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
   - Whoever defines a stamp type MUST publish what its `stamp` holds and how to verify it, because the `stamp_type` is what tells a verifier which validation logic to apply.
   - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
@@ -138,7 +137,6 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Type**: `string`
 - **Description**: The evidence for the location claim, as defined by `stamp_type`. It may hold the stamp data itself (typically Base64 encoded), or a reference to it, such as a Content Identifier (CID) or URI that resolves to the stamp data or proof bundle. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp type's rules.
 - **Constraints**:
-  - When `stamp` is present, `stamp_type` MUST also be present.
   - The `stamp_type` defines what `stamp` holds: the evidence itself, a reference to it, or either form.
   - A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.
   - The value, or the data it references, MUST conform to the schema and validation rules defined by its `stamp_type`.
@@ -183,7 +181,7 @@ This example shows field observation data with an inline JSON schema reference.
     "type": "Point",
     "coordinates": [-103.771556, 44.967243]
   },
-  "attributes": "{\"species\": \"Pinus ponderosa\", \"height_m\": 18.2, \"dbh_cm\": 45.3}",
+  "attributes": "{\"dbh_cm\":45.3,\"height_m\":18.2,\"species\":\"Pinus ponderosa\"}",
   "attributes_schema": "json:inline:eyJ0eXBlIjoib2JqZWN0IiwicHJvcGVydGllcyI6eyJzcGVjaWVzIjp7InR5cGUiOiJzdHJpbmcifSwiaGVpZ2h0X20iOnsidHlwZSI6Im51bWJlciJ9fX0="
 }
 ```

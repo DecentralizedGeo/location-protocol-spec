@@ -309,7 +309,7 @@
     },
     {
       "id": "float-width-float16",
-      "description": "Coordinates exactly representable in IEEE 754 half precision, so deterministic encoding emits the 2-byte form (0xf9): 0.5 is f93800 and -33.25 is f9d02a. Preferred serialization requires the shortest float that preserves the value.",
+      "description": "Coordinates exactly representable in IEEE 754 half precision, so deterministic encoding emits the 2-byte form (0xf9): 0.5 is f93800 and -33.25 is f9d028. Preferred serialization requires the shortest float that preserves the value.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -435,7 +435,7 @@
     },
     {
       "id": "attributes-and-schema",
-      "description": "attributes is a JSON-encoded string (a string inside a CBOR text string, not a nested map); attributes_schema uses the json:inline: prefix notation.",
+      "description": "attributes is a JSON-encoded string in RFC 8785 form (a string inside a CBOR text string, not a nested map); attributes_schema uses the json:inline: prefix notation.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -447,17 +447,17 @@
             44.967243
           ]
         },
-        "attributes": "{\"species\": \"Quercus alba\", \"height_m\": 12.5}",
+        "attributes": "{\"height_m\":12.5,\"species\":\"Quercus alba\"}",
         "attributes_schema": "json:inline:eyJ0eXBlIjoib2JqZWN0In0="
       },
-      "canonical_json": "{\"attributes\":\"{\\\"species\\\": \\\"Quercus alba\\\", \\\"height_m\\\": 12.5}\",\"attributes_schema\":\"json:inline:eyJ0eXBlIjoib2JqZWN0In0=\",\"location\":{\"coordinates\":[-103.771556,44.967243],\"type\":\"Point\"},\"location_type\":\"geojson-point\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
-      "cbor_hex": "a663737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6ea2647479706565506f696e746b636f6f7264696e6174657382fbc059f1612c6ac216fb40467bce9e5e24796a61747472696275746573782d7b2273706563696573223a20225175657263757320616c6261222c20226865696768745f6d223a2031322e357d6a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f747970656d67656f6a736f6e2d706f696e7471617474726962757465735f736368656d6178246a736f6e3a696e6c696e653a65794a306558426c496a6f6962324a715a574e30496e303d",
-      "base64url": "pmNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9uomR0eXBlZVBvaW50a2Nvb3JkaW5hdGVzgvvAWfFhLGrCFvtARnvOnl4keWphdHRyaWJ1dGVzeC17InNwZWNpZXMiOiAiUXVlcmN1cyBhbGJhIiwgImhlaWdodF9tIjogMTIuNX1qbHBfdmVyc2lvbmUwLjMuMG1sb2NhdGlvbl90eXBlbWdlb2pzb24tcG9pbnRxYXR0cmlidXRlc19zY2hlbWF4JGpzb246aW5saW5lOmV5SjBlWEJsSWpvaWIySnFaV04wSW4wPQ",
-      "sha256": "634c69381696fe720d55c2b4ce66c8310ff1a04c655056f6757f616993364193"
+      "canonical_json": "{\"attributes\":\"{\\\"height_m\\\":12.5,\\\"species\\\":\\\"Quercus alba\\\"}\",\"attributes_schema\":\"json:inline:eyJ0eXBlIjoib2JqZWN0In0=\",\"location\":{\"coordinates\":[-103.771556,44.967243],\"type\":\"Point\"},\"location_type\":\"geojson-point\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
+      "cbor_hex": "a663737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6ea2647479706565506f696e746b636f6f7264696e6174657382fbc059f1612c6ac216fb40467bce9e5e24796a61747472696275746573782a7b226865696768745f6d223a31322e352c2273706563696573223a225175657263757320616c6261227d6a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f747970656d67656f6a736f6e2d706f696e7471617474726962757465735f736368656d6178246a736f6e3a696e6c696e653a65794a306558426c496a6f6962324a715a574e30496e303d",
+      "base64url": "pmNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9uomR0eXBlZVBvaW50a2Nvb3JkaW5hdGVzgvvAWfFhLGrCFvtARnvOnl4keWphdHRyaWJ1dGVzeCp7ImhlaWdodF9tIjoxMi41LCJzcGVjaWVzIjoiUXVlcmN1cyBhbGJhIn1qbHBfdmVyc2lvbmUwLjMuMG1sb2NhdGlvbl90eXBlbWdlb2pzb24tcG9pbnRxYXR0cmlidXRlc19zY2hlbWF4JGpzb246aW5saW5lOmV5SjBlWEJsSWpvaWIySnFaV04wSW4wPQ",
+      "sha256": "395f249f6abc3db69b225bbea1c88bd18ed7d4930c2c33253c07cd77b60b8734"
     },
     {
       "id": "stamp-and-stamp-type",
-      "description": "stamp_type and stamp together (each requires the other), with stamp as a CID reference.",
+      "description": "stamp_type and stamp together, with stamp as a CID reference.",
       "payload": {
         "lp_version": "0.3.0",
         "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -625,6 +625,26 @@
       "cbor_hex": "a663737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6e823867182d6a657874656e73696f6e73a3686d61785f736166651b001fffffffffffff69746f6f5f6c61726765fb4341c37937e080006d6e656761746976655f7a65726f006a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c6f6e2d6c61746f6576656e745f74696d657374616d701a685c83a8",
       "base64url": "pmNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugjhnGC1qZXh0ZW5zaW9uc6NobWF4X3NhZmUbAB________9pdG9vX2xhcmdl-0NBw3k34IAAbW5lZ2F0aXZlX3plcm8AamxwX3ZlcnNpb25lMC4zLjBtbG9jYXRpb25fdHlwZXgaY29vcmRpbmF0ZS1kZWNpbWFsK2xvbi1sYXRvZXZlbnRfdGltZXN0YW1wGmhcg6g",
       "sha256": "c17d8b02b77c785cc93a95eb0cdda1503c0b709c773e183b3c9b94386b84da8e"
+    },
+    {
+      "id": "whole-number-large-integer",
+      "description": "An integer above 2^53 - 1, 1152921504606846976 (2^60), held as an integer. The whole-number rule makes it a float whatever type holds it, so it encodes as the float32 0xfa5d800000, as a JavaScript encoder writes it. canonical_json writes it as ECMAScript does, 1152921504606847000.",
+      "payload": {
+        "lp_version": "0.3.0",
+        "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+        "location_type": "coordinate-decimal+lon-lat",
+        "location": [
+          -74.006,
+          40.7128
+        ],
+        "extensions": {
+          "large_integer": 1152921504606846976
+        }
+      },
+      "canonical_json": "{\"extensions\":{\"large_integer\":1152921504606847000},\"location\":[-74.006,40.7128],\"location_type\":\"coordinate-decimal+lon-lat\",\"lp_version\":\"0.3.0\",\"srs\":\"http://www.opengis.net/def/crs/OGC/1.3/CRS84\"}",
+      "cbor_hex": "a563737273782c687474703a2f2f7777772e6f70656e6769732e6e65742f6465662f6372732f4f47432f312e332f4352533834686c6f636174696f6e82fbc05280624dd2f1aafb40445b3d07c84b5e6a657874656e73696f6e73a16d6c617267655f696e7465676572fa5d8000006a6c705f76657273696f6e65302e332e306d6c6f636174696f6e5f74797065781a636f6f7264696e6174652d646563696d616c2b6c6f6e2d6c6174",
+      "base64url": "pWNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpleHRlbnNpb25zoW1sYXJnZV9pbnRlZ2Vy-l2AAABqbHBfdmVyc2lvbmUwLjMuMG1sb2NhdGlvbl90eXBleBpjb29yZGluYXRlLWRlY2ltYWwrbG9uLWxhdA",
+      "sha256": "39483027993f21f48e1dc54d487472ddd643e160fc5f4aa70680af320d89f53e"
     },
     {
       "id": "deprecated-proof-object",

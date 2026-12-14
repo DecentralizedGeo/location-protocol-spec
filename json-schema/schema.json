@@ -47,10 +47,6 @@
     }
   },
   "required": ["lp_version", "srs", "location_type", "location"],
-  "dependencies": {
-    "stamp": ["stamp_type"],
-    "stamp_type": ["stamp"]
-  },
   "oneOf": [
     {
       "properties": {

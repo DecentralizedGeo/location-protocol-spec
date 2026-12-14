@@ -88,10 +88,11 @@ Location Protocol payloads are encoded for efficient and deterministic transport
 
 ### JavaScript/TypeScript (Node.js)
 
-This example uses the `cborg` and built-in `Buffer` modules. `rfc8949EncodeOptions` turns on the deterministic encoding the protocol requires: map keys in RFC 8949 order and the shortest float form. Many CBOR libraries, including `cbor-x`, do not do this by default.
+This example uses the `cborg` and built-in `Buffer` modules. `rfc8949EncodeOptions` turns on the deterministic encoding the protocol requires: map keys in RFC 8949 order and the shortest float form. It needs `cborg` 7.0.0 or later (`npm install cborg@^7`); earlier versions write some floats wider than the shortest form. Many CBOR libraries, including `cbor-x`, do not do this by default.
 
 ```typescript
 import { encode, decode, rfc8949EncodeOptions } from "cborg";
+import assert from "node:assert";
 
 // Payload from the previous example
 const payload = {
@@ -116,11 +117,9 @@ const decodedCbor = Buffer.from(encodedPayload, "base64url");
 const decodedPayload = decode(decodedCbor);
 console.log("Decoded Payload:", decodedPayload);
 
-// Assert that the round trip was successful
-console.assert(
-  JSON.stringify(payload) === JSON.stringify(decodedPayload),
-  "Decoded payload must match original"
-);
+// Assert that the round trip was successful. deepStrictEqual ignores key
+// order: decoding returns the keys in RFC 8949 order, not the order written.
+assert.deepStrictEqual(decodedPayload, payload, "Decoded payload must match original");
 ```
 
 ### Python
@@ -140,9 +139,14 @@ payload = {
 }
 
 def whole_numbers(value):
-    """Apply the whole-number rule: 45.0 -> 45, -0.0 -> 0 (up to 2**53 - 1)."""
+    """Apply the whole-number rule: 45.0 -> 45, -0.0 -> 0 (up to 2**53 - 1),
+    and larger integers -> float."""
     if isinstance(value, float) and value.is_integer() and abs(value) <= 2**53 - 1:
         return int(value)
+    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 2**53 - 1:
+        if int(float(value)) != value:
+            raise ValueError(f"{value} has no exact float form")
+        return float(value)
     if isinstance(value, dict):
         return {k: whole_numbers(v) for k, v in value.items()}
     if isinstance(value, list):

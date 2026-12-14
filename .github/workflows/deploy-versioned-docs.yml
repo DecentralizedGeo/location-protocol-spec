@@ -30,11 +30,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The schema's $id names the tag v<VERSION>, so a release tag must match
-      # the VERSION file it was cut from.
+      # The schema's $id names the tag v<VERSION>, so a release tag must be
+      # exactly v<VERSION> for the VERSION file it was cut from.
       - name: Check the tag matches VERSION
         run: |
-          if [ -f VERSION ] && [ "${GITHUB_REF_NAME#v}" != "$(tr -d '[:space:]' < VERSION)" ]; then
+          if [ -f VERSION ] && [ "$GITHUB_REF_NAME" != "v$(tr -d '[:space:]' < VERSION)" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)."
             exit 1
           fi
@@ -50,6 +50,18 @@ jobs:
         run: |
           pip install poetry
           poetry install --no-interaction --no-ansi
+
+      # The same checks as CI, so a tag that skipped a pull request cannot
+      # publish a schema, examples or vectors that are out of step. Tags cut
+      # before the VERSION file existed have no such scripts.
+      - name: Check schema, examples and test vectors
+        if: hashFiles('VERSION') != ''
+        run: |
+          poetry run python scripts/verify_json_schema.py
+          poetry run python scripts/validate_doc_examples.py
+          poetry run python scripts/sync_lp_version.py --check
+          poetry run python scripts/generate_test_vectors.py --check
+          poetry run python scripts/validate_test_vectors.py
 
       - name: Configure git author
         run: |

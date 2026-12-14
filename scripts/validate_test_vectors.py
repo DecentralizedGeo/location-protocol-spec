@@ -42,6 +42,7 @@ import json
 import math
 import re
 import struct
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -81,6 +82,7 @@ JCS_NUMBER_CASES = [
     ("4046800000000000", "45"),
     ("c05280624dd2f1aa", "-74.006"),
     ("41b3de4355555553", "333333333.3333332"),
+    ("3e70000000000000", "5.960464477539063e-8"),
 ]
 JCS_KEY_ORDER_CASE = ({"\u20ac": 1, "\r": 2, "\ufb33": 3, "1": 4, "\U0001f600": 5, "\u0080": 6, "\u00f6": 7},
                       ["\r", "1", "\u0080", "\u00f6", "\u20ac", "\U0001f600", "\ufb33"])
@@ -95,13 +97,21 @@ def jcs_format_number(x: float) -> str:
         return "0"
     sign = "-" if x < 0 else ""
     x = abs(x)
+    exact = Decimal(x)
     for precision in range(1, 18):
-        sci = f"{x:.{precision - 1}e}"
-        if float(sci) == x:
+        # The correctly rounded string may not round-trip at a precision where
+        # a neighbour one unit away in the last digit does, so try those too
+        # and keep the round-tripping candidate closest to x.
+        rounded = Decimal(f"{x:.{precision - 1}e}")
+        unit = Decimal(1).scaleb(rounded.adjusted() - (precision - 1))
+        candidates = [c for c in (rounded, rounded - unit, rounded + unit)
+                      if c > 0 and len(c.as_tuple().digits) <= precision and float(c) == x]
+        if candidates:
+            best = min(candidates, key=lambda c: abs(c - exact))
             break
-    digits_part, exponent = sci.split("e")
-    digits = digits_part.replace(".", "").rstrip("0") or "0"
-    n = int(exponent) + 1
+    sign_, digit_tuple, exponent_ = best.normalize().as_tuple()
+    digits = "".join(map(str, digit_tuple))
+    n = exponent_ + len(digits)
     k = len(digits)
     if k <= n <= 21:
         return sign + digits + "0" * (n - k)
@@ -152,8 +162,8 @@ def jcs(value: Any) -> str:
     if value is None:
         return "null"
     if isinstance(value, (int, float)):
-        if isinstance(value, int) and abs(value) > 2**53 - 1:
-            raise ValueError("integer outside the I-JSON range")
+        if isinstance(value, int) and abs(value) > 2**53 - 1 and int(float(value)) != value:
+            raise ValueError("integer with no exact float form")
         return jcs_format_number(float(value))
     if isinstance(value, str):
         return jcs_escape(value)
@@ -202,6 +212,10 @@ def with_integers(value: Any) -> Any:
         return {k: with_integers(v) for k, v in value.items()}
     if type(value) is float and must_be_integer(value):
         return int(math.floor(value))
+    if type(value) is int and abs(value) > SAFE_LIMIT:
+        if int(float(value)) != value:
+            raise ValueError(f"integer {value} has no exact float form")
+        return float(value)
     return value
 
 
@@ -213,6 +227,8 @@ def floats_that_must_be_integers(decoded: Any, path: str = "") -> List[str]:
         where, item = stack.pop()
         if type(item) is float and must_be_integer(item):
             found.append(where)
+        elif type(item) is int and abs(item) > SAFE_LIMIT:
+            found.append(where + " (an integer above 2^53 - 1, which must be a float)")
         elif isinstance(item, dict):
             stack.extend((f"{where}/{k}", v) for k, v in item.items())
         elif isinstance(item, list):
@@ -405,7 +421,7 @@ def check_vector(vec: Dict[str, Any], validator: Draft7Validator) -> List[str]:
         if decoded != payload:  # compares numbers by value, so 45 == 45.0
             failures.append("cbor_hex does not decode to payload")
         for where in floats_that_must_be_integers(decoded):
-            failures.append(f"cbor_hex has a float at {where} that the whole-number rule makes an integer")
+            failures.append(f"cbor_hex breaks the whole-number rule at {where}")
     if cbor2.dumps(with_integers(payload), canonical=True) != cbor_bytes:
         failures.append("deterministic re-encoding of payload differs from cbor_hex")
 

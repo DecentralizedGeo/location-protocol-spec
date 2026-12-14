@@ -53,7 +53,7 @@ The `{version}` segment may be empty (e.g. for the EPSG authority, which version
 
 #### Reference Systems Outside the OGC Registry
 
-A reference system that the OGC registry does not hold, such as a local engineering grid or a planetary CRS, can be identified by any HTTP(S) URI or URN that resolves to its definition. That definition SHOULD be [WKT2](https://docs.ogc.org/is/18-010r7/18-010r7.html) (ISO 19162:2019, OGC 18-010r7), the current well-known text encoding of coordinate reference systems, or [PROJJSON](https://proj.org/en/latest/specifications/projjson.html), the JSON encoding of the same model that PROJ uses. WKT2 is the default in PROJ 6 and later and GDAL 3 and later, and it replaces the older WKT1 (OGC 01-009), whose axis order can be implicit.
+A reference system that the OGC registry does not hold, such as a local engineering grid or a planetary CRS, can be identified by any HTTP(S) URI or URN that resolves to its definition. That definition SHOULD be [WKT2](https://docs.ogc.org/is/18-010r7/18-010r7.html) (ISO 19162:2019, OGC 18-010r7), the current well-known text encoding of coordinate reference systems, or [PROJJSON](https://proj.org/en/latest/specifications/projjson.html), the JSON encoding of the same model that PROJ uses. PROJ 6+ and GDAL 3+ read and write WKT2; GDAL's `exportToWkt` writes WKT1 unless given `FORMAT=WKT2_2019`. WKT2 replaces the older WKT1 (OGC 01-009), whose axis order can be implicit.
 
 A WKT2 definition states the axis order of the CRS with `AXIS[..., ORDER[n]]`. That order describes the CRS. It does not change the order of coordinates in `location`, which the location type fixes (see [Axis Order](../specification/location-types.md#axis-order)).
 
@@ -83,7 +83,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**In the Location Protocol, the location type fixes the coordinate order, and the `srs` never changes it.** GeoJSON types, `wkt` and `coordinate-decimal+lon-lat` list longitude, then latitude (or easting, then northing, under a projected SRS), in alignment with the GeoJSON specification. `coordinate-decimal+lat-lon` lists latitude, then longitude. A `scaledCoordinates` value names its members: `x` is always longitude or easting, and `y` is latitude or northing. `h3`, `geohash` and `address` values hold no coordinates. A parser never reorders coordinates to match the `srs`. See [Axis Order](../specification/location-types.md#axis-order).
+**In the Location Protocol, the location type fixes the coordinate order, and the `srs` never changes it.** A parser never reorders coordinates to match the `srs`. See [Axis Order](../specification/location-types.md#axis-order) for the order of each type.
 
 ### Integration Guidance for Implementers
 

@@ -2,13 +2,13 @@
 
 The Location Protocol is designed for flexibility, allowing location data to be represented in various formats. The `location_type` field is a mandatory string in the base data model that specifies the format of the data contained within the `location` field. This identifier is essential for interoperability, ensuring that any consuming application can correctly interpret the spatial information.
 
-While the protocol is "extensible by design" to support custom formats, a standardized naming convention is proposed to ensure consistency, prevent collisions, and support versioning.
+While the protocol is "extensible by design" to support custom formats, a standardized naming convention is defined to ensure consistency, prevent collisions, and support versioning.
 
 ### Standardized Naming Convention
 
-To support a scalable and interoperable registry of location types, all new and standardized identifiers should follow a consistent naming convention. This structure clearly distinguishes between core protocol types and community-provided extensions, and it incorporates versioning to manage changes over time.
+To support a scalable and interoperable registry of location types, all new identifiers MUST follow a consistent naming convention. This structure clearly distinguishes between core protocol types and community-provided extensions, and it incorporates versioning to manage changes over time.
 
-The recommended pattern is:
+Custom location types MUST follow this pattern (registered types predate it):
 `<namespace>.<type>.v<major>`
 
 - **Namespace**: A prefix indicating the origin and stability of the type.
@@ -23,15 +23,15 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates, always longitude then latitude (see [Axis Order](#axis-order)). |
-| `coordinate-decimal+lat-lon`        | A pair of decimal degree coordinates, always latitude then longitude (see [Axis Order](#axis-order)). |
+| `coordinate-decimal+lon-lat`        | A pair of decimal degree coordinates, always longitude then latitude. |
+| `coordinate-decimal+lat-lon`        | A pair of decimal degree coordinates, always latitude then longitude. |
 | `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
 | `geojson-polygon`         | A GeoJSON Polygon object representing a geographic boundary or area. |
 | `h3`                        | An H3 geospatial index representing a hexagonal cell.                                                                                                |
 | `geohash`                   | A Geohash string representing a geographic bounding box.                                                                                             |
-| `wkt`                       | A Well-Known Text (WKT) geometry as defined by [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4), such as `POINT (-103.771556 44.967243)` or, with elevation, `POINT Z (-103.771556 44.967243 1250)`. It always lists longitude or easting first (see [Axis Order](#axis-order)). This is geometry WKT; WKT2 (ISO 19162) describes reference systems, not locations. |
+| `wkt`                       | A geometry in the Well-Known Text representation defined in §7 of [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4), such as `POINT (-103.771556 44.967243)` or, with elevation, `POINT Z (-103.771556 44.967243 1250)`. Table 6 of that standard shows each geometry type. Only geometry WKT is a location value; the WKT forms for coordinate reference systems (WKT1, WKT2) are not. WKT follows Cartesian coordinate conventions, X before Y, so longitude or easting comes first (see [Axis Order](#axis-order)). |
 | `address`                   | A standard mailing or street address.                                                                                                                |
 | `scaledCoordinates`         | A point as integers `x` and `y` with an integer `scale` greater than 0. The coordinate values are `x / scale` and `y / scale`: `{"x": -1037715560, "y": 449672430, "scale": 10000000}` is longitude -103.771556, latitude 44.967243. `x` is always longitude or easting (see [Axis Order](#axis-order)). |
 
@@ -44,10 +44,8 @@ The current implementation uses simple, unversioned string identifiers for `loca
 
 Every location type fixes its own coordinate order, and the `srs` does not change it. The `srs` says what the coordinates mean, such as the datum, the units and whether they are projected; the type says which one comes first. Parsers MUST read coordinates in the order the type fixes and MUST NOT reorder them to match the `srs`.
 
-- `coordinate-decimal+lon-lat` MUST list longitude, then latitude, in decimal degrees.
-- `coordinate-decimal+lat-lon` MUST list latitude, then longitude, in decimal degrees.
 - All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
-- `wkt` MUST list the x coordinate first, as GeoJSON does. A WKT geometry carries no axis order of its own, so this holds whatever the `srs` declares: a point under EPSG:4326 is still written `POINT (longitude latitude)`.
+- `wkt` MUST list the x coordinate first (longitude or easting), whatever the `srs`.
 - A `scaledCoordinates` value names its members instead of ordering them. `x` MUST hold the longitude, or for a projected SRS the easting; `y` MUST hold the latitude, or the northing.
 - `h3`, `geohash` and `address` values hold no coordinates. An `h3` or `geohash` value names a cell of a grid that its encoding ties to WGS 84, so it identifies the same cell, and any geometry derived from it is in WGS 84, whatever the `srs` says. An `address` value is text.
 

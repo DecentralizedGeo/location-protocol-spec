@@ -123,9 +123,6 @@ console.log("New Schema UID:", newSchemaUID);
 
 After registration, the `schemaUID` can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. The `schemaUID` is derived from the schema string, the resolver address, and the revocable flag, so the same registration has the same UID on every network. If the schema is already registered on a network, reuse its UID; registering it again fails. Pin the `schemaUID` in your application (see [Deployment and Best Practices](#deployment-and-best-practices)).
 
-!!! note "Legacy schema UID"
-    Earlier versions of this appendix used `"string srs, string location_type, string location, uint8 lp_version"`, cited with the schema UID `0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a`. A `uint8` cannot hold the required semantic version string, so new integrations should not use that schema.
-
 ### Attestation Creation
 
 Creating an attestation involves preparing a data payload that matches a registered schema, encoding it, and submitting it to the EAS contract.

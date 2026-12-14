@@ -208,7 +208,7 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
     (
         "float-width-float16",
         "Coordinates exactly representable in IEEE 754 half precision, so deterministic "
-        "encoding emits the 2-byte form (0xf9): 0.5 is f93800 and -33.25 is f9d02a. Preferred "
+        "encoding emits the 2-byte form (0xf9): 0.5 is f93800 and -33.25 is f9d028. Preferred "
         "serialization requires the shortest float that preserves the value.",
         payload("coordinate-decimal+lon-lat", [0.5, -33.25]),
     ),
@@ -256,18 +256,18 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
     ),
     (
         "attributes-and-schema",
-        "attributes is a JSON-encoded string (a string inside a CBOR text string, not a "
-        "nested map); attributes_schema uses the json:inline: prefix notation.",
+        "attributes is a JSON-encoded string in RFC 8785 form (a string inside a CBOR text "
+        "string, not a nested map); attributes_schema uses the json:inline: prefix notation.",
         payload(
             "geojson-point",
             point([-103.771556, 44.967243]),
-            attributes='{"species": "Quercus alba", "height_m": 12.5}',
+            attributes='{"height_m":12.5,"species":"Quercus alba"}',
             attributes_schema=SAMPLE_ATTRIBUTES_SCHEMA,
         ),
     ),
     (
         "stamp-and-stamp-type",
-        "stamp_type and stamp together (each requires the other), with stamp as a CID reference.",
+        "stamp_type and stamp together, with stamp as a CID reference.",
         payload(
             "geojson-point",
             point([-103.771556, 44.967243]),
@@ -360,6 +360,18 @@ VECTOR_INPUTS: List[Tuple[str, str, Dict[str, Any]]] = [
         ),
     ),
     (
+        "whole-number-large-integer",
+        "An integer above 2^53 - 1, 1152921504606846976 (2^60), held as an integer. The "
+        "whole-number rule makes it a float whatever type holds it, so it encodes as the "
+        "float32 0xfa5d800000, as a JavaScript encoder writes it. canonical_json writes it "
+        "as ECMAScript does, 1152921504606847000.",
+        payload(
+            "coordinate-decimal+lon-lat",
+            [-74.006, 40.7128],
+            extensions={"large_integer": 2**60},
+        ),
+    ),
+    (
         "deprecated-proof-object",
         "Deprecated proof object {stamp_types, stamps}, still accepted by the schema in every "
         "0.x version of the specification. Encoded like any other nested map.",
@@ -418,9 +430,7 @@ def canonical_json(value: Any) -> str:
     if value is False:
         return "false"
     if isinstance(value, int):
-        if abs(value) > MAX_SAFE_INTEGER:
-            raise ValueError(f"integer {value} is not exactly representable in JCS")
-        return jcs_number(float(value))
+        return jcs_number(large_integer_as_float(value) if abs(value) > MAX_SAFE_INTEGER else float(value))
     if isinstance(value, float):
         return jcs_number(value)
     if isinstance(value, str):
@@ -436,15 +446,26 @@ def canonical_json(value: Any) -> str:
     raise TypeError(f"no JSON form for {type(value).__name__}")
 
 
+def large_integer_as_float(value: int) -> float:
+    """An integer above 2**53 - 1 as the float the whole-number rule requires."""
+    as_float = float(value)
+    if int(as_float) != value:
+        raise ValueError(f"integer {value} has no exact float form and cannot appear in a payload")
+    return as_float
+
+
 def reduce_numbers(value: Any) -> Any:
     """Apply the whole-number rule of the encoding procedures.
 
     A float whose value is a whole number of magnitude at most 2**53 - 1
-    becomes an int (so 45.0 -> 45 and -0.0 -> 0); other floats are left
-    for cbor2 to encode in their shortest exact width.
+    becomes an int (so 45.0 -> 45 and -0.0 -> 0), and an int of larger
+    magnitude becomes a float; floats are left for cbor2 to encode in their
+    shortest exact width.
     """
     if isinstance(value, float) and value.is_integer() and abs(value) <= MAX_SAFE_INTEGER:
         return int(value)
+    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > MAX_SAFE_INTEGER:
+        return large_integer_as_float(value)
     if isinstance(value, dict):
         return {k: reduce_numbers(v) for k, v in value.items()}
     if isinstance(value, list):

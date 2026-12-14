@@ -83,7 +83,7 @@ It is crucial to distinguish between the protocol specification and its various 
 
 ### Spatial Reference Systems (SRS)
 
-A Spatial Reference System (SRS), also known as a Coordinate Reference System (CRS), is a framework used to precisely define locations on Earth's surface (or other celestial bodies). Every Location Payload must include an `srs` identifier. The protocol follows OGC standards and accepts either canonical form — the HTTP URI (e.g. `http://www.opengis.net/def/crs/OGC/1.3/CRS84` for WGS 84 with longitude/latitude order) or the equivalent URN (e.g. `urn:ogc:def:crs:OGC:1.3:CRS84`). This field is mandatory to prevent ambiguity about coordinate systems and axis order, ensuring that coordinate values are interpreted correctly by any application consuming the data. See [CRS Identifiers: URIs and URNs](../appendices/srs.md#crs-identifiers-uris-and-urns) for the full pattern definitions.
+A Spatial Reference System (SRS), also known as a Coordinate Reference System (CRS), is a framework used to precisely define locations on Earth's surface (or other celestial bodies). Every Location Payload must include an `srs` identifier. The protocol follows OGC standards and accepts either canonical form — the HTTP URI (e.g. `http://www.opengis.net/def/crs/OGC/1.3/CRS84` for WGS 84 with longitude/latitude order) or the equivalent URN (e.g. `urn:ogc:def:crs:OGC:1.3:CRS84`). This field is mandatory so that consumers know how the coordinate values are derived: the datum, the units and whether they are projected. Coordinate order is fixed by the `location_type`, never by the `srs` (see [Axis Order](../specification/location-types.md#axis-order)). See [CRS Identifiers: URIs and URNs](../appendices/srs.md#crs-identifiers-uris-and-urns) for the full pattern definitions.
 
 ### Extensibility Framework
 
@@ -91,7 +91,7 @@ The Location Protocol is designed for extensibility to support evolving use case
 
 Key extension points include:
 
-- **Location Types**: New `location_type` identifiers can be proposed to support different geospatial data formats beyond the core set (e.g., `h3`, `wkt-polygon`, `geohash`).
+- **Location Types**: New `location_type` identifiers can be proposed to support different geospatial data formats beyond the core set.
 - **Proof Types**: The `stamp_type` and `stamp` fields allow new proof mechanisms to be defined, enabling different strategies for location verification.
 - **Composable Fields**: Optional fields can be added to payloads to support use cases like attaching media, structured attributes, timestamps, or other contextual data.
 

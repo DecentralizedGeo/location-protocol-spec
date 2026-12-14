@@ -23,7 +23,7 @@ Converting an existing GeoJSON `Feature` object into a Location Protocol payload
 2. **Initialize Location Protocol Payload**: Create a new Location Protocol payload structure.
 3. **Set `location_type`**: Set the `location_type` field to the type matching the geometry (`"geojson-point"`, `"geojson-line"`, or `"geojson-polygon"`), or to `"geojson"` when converting features of mixed or unknown geometry type.
 4. **Assign Geometry**: Copy the entire `geometry` object from the GeoJSON `Feature` into the `location` field of the protocol payload.
-5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into the `attributes` composable field as a JSON-encoded string (see [Composable Fields](../specification/composable-fields.md)). For structured objects that should remain JSON objects, the `extensions` object is an alternative.
+5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into the `attributes` composable field as a JSON-encoded string in RFC 8785 form (see [Composable Fields](../specification/composable-fields.md)). For structured objects that should remain JSON objects, the `extensions` object is an alternative.
 6. **Set Spatial Reference System (`srs`)**: Set the `srs` field to `"http://www.opengis.net/def/crs/OGC/1.3/CRS84"`. According to RFC 7946, GeoJSON coordinates are always in the World Geodetic System 1984 (WGS 84), and this URI specifically denotes WGS 84 with longitude, latitude coordinate order.
 
 #### Example Conversion
@@ -57,7 +57,7 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
     "type": "Point",
     "coordinates": [-74.0445, 40.6892]
   },
-  "attributes": "{\"name\": \"Statue of Liberty\", \"type\": \"National Monument\"}",
+  "attributes": "{\"name\":\"Statue of Liberty\",\"type\":\"National Monument\"}",
   "event_timestamp": 1750894560
 }
 ```
