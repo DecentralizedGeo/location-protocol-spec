@@ -61,7 +61,7 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
     "name": "Statue of Liberty",
     "type": "National Monument"
   },
-  "event_timestamp": "2025-06-25T23:36:00Z"
+  "event_timestamp": 1750894560
 }
 ```
 
