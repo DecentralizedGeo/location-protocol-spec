@@ -33,7 +33,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 
 ```json
 {
-  "lp_version": "1.0.0",              // Which version of this spec
+  "lp_version": "0.3.0",              // Which version of this spec
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",  // Coordinate system (OGC standard URI)
   "location_type": "geojson-point",   // What format is inside (format-type)
   "location": {                        // Your actual GeoJSON/H3/WKT/coordinates
@@ -99,7 +99,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 **Minimal GeoJSON location:**
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -112,7 +112,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 **H3 cell with timestamp:**
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "h3",
   "location": "8928308280fffff",
@@ -123,7 +123,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 **Field observation with structured attributes:**
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": { "type": "Point", "coordinates": [-103.771556, 44.967243] },

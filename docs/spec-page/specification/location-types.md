@@ -83,7 +83,7 @@ Represents a single geographic point using decimal degrees.
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]
@@ -96,7 +96,7 @@ Represents a single geographic point using decimal degrees, latitude first. This
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/EPSG/0/4326",
   "location_type": "coordinate-decimal+lat-lon",
   "location": [44.967243, -103.771556]
@@ -109,7 +109,7 @@ Represents any supported GeoJSON geometry. The geometry's `type` member (here, `
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson",
   "location": {
@@ -125,7 +125,7 @@ Represents a single geographic point using a GeoJSON Point object.
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -141,7 +141,7 @@ Represents a linear geographic feature using a GeoJSON LineString object.
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-line",
   "location": {
@@ -160,7 +160,7 @@ Represents a geographic boundary or area using a GeoJSON Polygon object.
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-polygon",
   "location": {
@@ -184,7 +184,7 @@ Represents a hexagonal cell of the H3 grid by its index. The `srs` does not chan
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "h3",
   "location": "8928308280fffff"
@@ -197,7 +197,7 @@ Represents a rectangular cell by its Geohash string. As with `h3`, the `srs` doe
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geohash",
   "location": "9q8yyk8ytpxr"

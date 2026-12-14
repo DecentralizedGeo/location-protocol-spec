@@ -41,7 +41,8 @@ DEFAULT_OUTPUT = REPO_ROOT / "test-vectors" / "encoding.json"
 ENCODING_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "encoding.md"
 EXAMPLES_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "examples.md"
 
-LP_VERSION = "1.0.0"
+# lp_version in every vector is the spec version, from VERSION at the repo root.
+LP_VERSION = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
 CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
 CRS84_URN = "urn:ogc:def:crs:OGC:1.3:CRS84"
 EPSG_4326 = "http://www.opengis.net/def/crs/EPSG/0/4326"
@@ -52,8 +53,8 @@ SAMPLE_STAMP_CID = "bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
 # Sample attributes_schema, `json:inline:` plus base64 of {"type":"object"}.
 SAMPLE_ATTRIBUTES_SCHEMA = "json:inline:eyJ0eXBlIjoib2JqZWN0In0="
 
-# Anchors quoted in encoding.md ("Code Snippets and Examples").
-WORKED_EXAMPLE_SHA256 = "a006a832451386d371c4ceb2e562fda575d9e137efb574cadef1162ff2f92202"
+# Anchor quoted in encoding.md ("Code Snippets and Examples"). The hash itself
+# changes with lp_version; check_doc_anchors compares it with the doc instead.
 WORKED_EXAMPLE_HEX_PREFIX = "a563737273"
 
 # Extension keys sized to straddle the CBOR text-string header boundary: up to
@@ -403,8 +404,6 @@ def check_doc_anchors(document: Dict[str, Any]) -> List[str]:
     failures: List[str] = []
 
     worked = by_id["geojson-point-worked-example"]
-    if worked["sha256"] != WORKED_EXAMPLE_SHA256:
-        failures.append("geojson-point-worked-example: sha256 differs from the value in encoding.md")
     if not worked["cbor_hex"].startswith(WORKED_EXAMPLE_HEX_PREFIX):
         failures.append("geojson-point-worked-example: cbor_hex does not start with the documented prefix")
 

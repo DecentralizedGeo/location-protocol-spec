@@ -135,19 +135,43 @@ SRS_MUST_ACCEPT = [
 
 
 # (id, lp_version). Each replaces the lp_version of a valid control payload.
+# lp_version is a SemVer 2.0.0 version with an optional pre-release suffix and
+# no build metadata.
 LP_VERSION_MUST_REJECT = [
     ("lp-version-two-parts", "1.0"),
     ("lp-version-v-prefix", "v1.0.0"),
     ("lp-version-empty", ""),
     ("lp-version-trailing-newline", "1.0.0\n"),
+    ("lp-version-leading-zero", "01.0.0"),
+    ("lp-version-empty-prerelease", "1.0.0-"),
+    ("lp-version-empty-prerelease-identifier", "1.0.0-rc..1"),
+    ("lp-version-prerelease-leading-zero", "1.0.0-01"),
+    ("lp-version-prerelease-invalid-char", "1.0.0-rc_1"),
+    ("lp-version-build-metadata", "1.0.0+build.1"),
+    ("lp-version-prerelease-trailing-newline", "1.0.0-rc.1\n"),
+    # Python's \d also matches non-ASCII digits, so the pattern uses [0-9].
+    ("lp-version-arabic-indic-digits", "\u0661.\u0660.\u0660"),
+]
+
+# (id, lp_version). Values the schema must keep accepting.
+LP_VERSION_MUST_ACCEPT = [
+    ("lp-version-release", "1.0.0"),
+    ("lp-version-zero-major", "0.3.0"),
+    ("lp-version-multi-digit", "10.20.30"),
+    ("lp-version-rc", "0.3.0-rc.1"),
+    ("lp-version-alpha", "1.0.0-alpha"),
+    ("lp-version-numeric-prerelease", "1.0.0-0.3.7"),
+    ("lp-version-hyphenated-prerelease", "1.0.0-x-y-z.--"),
+    ("lp-version-alphanumeric-leading-zero", "1.0.0-0a"),
 ]
 
 
 def check_lp_version(validator: Draft7Validator) -> List[str]:
     base = {"srs": CRS84, "location_type": "h3", "location": "8928308280fffff"}
     failures: List[str] = []
-    if not validator.is_valid({**base, "lp_version": "1.0.0"}):
-        failures.append("must-reject lp-version: valid control '1.0.0' no longer validates")
+    for case_id, version in LP_VERSION_MUST_ACCEPT:
+        if not validator.is_valid({**base, "lp_version": version}):
+            failures.append(f"must-accept {case_id}: {version!r} no longer validates")
     for case_id, version in LP_VERSION_MUST_REJECT:
         if validator.is_valid({**base, "lp_version": version}):
             failures.append(f"must-reject {case_id}: {version!r} validates but should be rejected")
@@ -319,7 +343,7 @@ def main() -> int:
         print(line)
     print(
         f"Checked {len(vectors)} vector(s), {len(MUST_REJECT) + len(SRS_MUST_REJECT) + len(LP_VERSION_MUST_REJECT)} must-reject case(s) "
-        f"and {len(SRS_MUST_ACCEPT)} must-accept case(s); {len(failures)} failure(s)."
+        f"and {len(SRS_MUST_ACCEPT) + len(LP_VERSION_MUST_ACCEPT)} must-accept case(s); {len(failures)} failure(s)."
     )
     return 1 if failures else 0
 

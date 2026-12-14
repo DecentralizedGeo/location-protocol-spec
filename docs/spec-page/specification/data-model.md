@@ -12,7 +12,8 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Type**: `string`
 - **Constraints**:
   - This field is **required**.
-  - The value MUST follow semantic versioning with the pattern `major.minor.patch` (e.g., "1.0.0").
+  - The value MUST be a [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) version: `major.minor.patch`, optionally followed by a pre-release suffix (e.g., "1.2.0" or "1.2.0-rc.1"). Numeric parts have no leading zeros. Build metadata (`+…`) is not allowed.
+  - The value is the version of this specification that the payload follows, including any pre-release suffix of a release candidate.
 
 **`srs`**
 
@@ -66,9 +67,9 @@ This schema can be used for programmatic validation of Location Protocol payload
   "type": "object",
   "properties": {
     "lp_version": {
-      "description": "The specification version (e.g., '1.0.0').",
+      "description": "The specification version (e.g., '0.3.0').",
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+(?![\\s\\S])"
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?![\\s\\S])"
     },
     "srs": {
       "description": "The Spatial Reference System identifier. Accepts either the OGC HTTP URI form (e.g., 'http://www.opengis.net/def/crs/EPSG/0/4326') or the equivalent URN form (e.g., 'urn:ogc:def:crs:EPSG::4326').",
@@ -95,7 +96,7 @@ Validation is a sequential process. An implementation must check for the presenc
 **Validation Checks**
 
 - The payload MUST be a valid JSON object.
-- The `lp_version` field MUST be present and its value MUST match the `major.minor.patch` semantic versioning pattern.
+- The `lp_version` field MUST be present and its value MUST be a `major.minor.patch` semantic version, with an optional pre-release suffix and no build metadata.
 - The `srs` field MUST be present and contain a valid HTTP(S) URI or URN, with the scheme in lower case.
 - The `location_type` field MUST be present and contain a non-empty string.
 - The `location` field MUST be present.
@@ -133,7 +134,7 @@ This example shows a correctly formatted payload using the `geojson-point` locat
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -148,7 +149,7 @@ The `srs` field may equivalently use the OGC URN scheme. Implementations MUST ac
 
 ```json
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "urn:ogc:def:crs:OGC:1.3:CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -164,7 +165,7 @@ These examples demonstrate common validation errors.
 ```json
 // Invalid: Missing the required 'srs' field.
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "location_type": "geojson-point",
   "location": {
     "type": "Point",
@@ -189,7 +190,7 @@ These examples demonstrate common validation errors.
 ```json
 // Invalid: 'location' data (an array) does not match the 'geojson-point' location_type (expects an object).
 {
-  "lp_version": "1.0.0",
+  "lp_version": "0.3.0",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": [-103.771556, 44.967243]
