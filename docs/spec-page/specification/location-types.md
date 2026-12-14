@@ -19,7 +19,7 @@ Custom location types MUST follow this pattern (registered types predate it):
 
 ### Location Type Registry
 
-The current implementation uses simple, unversioned string identifiers for `location_type`. A formal registry is in development to standardize these types and manage future extensions. The following table lists the currently supported types and their proposed standardized identifiers for future releases.
+The current implementation uses simple, unversioned string identifiers for `location_type`. A formal registry is in development to standardize these types and manage future extensions. The following table lists the registered types. They predate the naming convention and keep these names.
 
 | Supported Location Types    | Description                                                                                                                                          |
 | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ A consumer may store or serve coordinates in one fixed order, such as longitude 
 
 ### Usage Examples
 
-The following examples demonstrate how to structure a Location Protocol payload for different location types, using the current, unversioned identifiers.
+The following examples demonstrate how to structure a Location Protocol payload for different location types, using the registered identifiers.
 
 #### `coordinate-decimal+lon-lat`
 

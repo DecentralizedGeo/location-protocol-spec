@@ -153,6 +153,13 @@ def whole_numbers(value):
         return [whole_numbers(v) for v in value]
     return value
 
+def read_json(text):
+    """Read payload JSON text as JavaScript does: a number above 2**53 - 1
+    is the nearest double, so 1152921504606847000 reads as 2**60."""
+    return json.loads(
+        text, parse_int=lambda s: int(s) if abs(int(s)) <= 2**53 - 1 else float(s)
+    )
+
 # 1. Encode payload to CBOR
 # Use canonical=True for deterministic output. cbor2 encodes 45.0 as a
 # float, so apply the whole-number rule first.
