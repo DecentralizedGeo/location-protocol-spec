@@ -36,9 +36,11 @@ Validating a location payload ensures it conforms to the protocol's structural a
    - Presence of all `required` fields.
    - Correct data types for each field (e.g., `string`, `number`, `object`).
    - Compliance with pattern constraints (e.g., the semantic version in `lp_version`, and the `pattern` that limits `srs` to an HTTP(S) URI or a URN).
-   - Adherence to enumerations (e.g., `location_type`).
-4. **Perform Conditional Validation**: The schema uses `oneOf` to enforce that the structure of the `location` field matches the specified `location_type`. The validator will automatically handle this conditional logic.
+   - Adherence to enumerations (e.g., the registered `location_type` values), or for a custom location type, the `<namespace>.<type>.v<major>` naming pattern.
+4. **Perform Conditional Validation**: The schema uses `oneOf` to enforce that the structure of the `location` field matches the specified `location_type`. The validator will automatically handle this conditional logic. The `location` of a custom location type is not checked; its own definition sets its format.
 5. **Handle Errors**: If validation fails, the validator will report a list of errors, typically including the path to the invalid field and a description of the issue. This feedback is crucial for debugging malformed payloads.
+
+Schema validation checks the structure of a payload, not every rule of the formats it wraps, such as GeoJSON or WKT (see [Location Format Types](location-types.md)). Applications MAY check more.
 
 While the protocol specifies the schema, it does not mandate specific validator configurations (e.g., strict mode). Implementers should choose settings appropriate for their application's requirements.
 

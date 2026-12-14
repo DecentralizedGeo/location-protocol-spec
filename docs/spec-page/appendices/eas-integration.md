@@ -84,6 +84,8 @@ const extendedSchemaString =
   "string attributes, string stamp_type, string stamp";
 ```
 
+ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`. Readers MUST treat a zero value as the field being absent when they rebuild the payload. A payload whose `event_timestamp` is `0` therefore cannot be told apart from one without a timestamp.
+
 !!! note "Alternative: single-payload schema"
     An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register `"string locationPayload"`. Its value is the complete payload as the unpadded Base64url string from step 4 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.
 
@@ -166,7 +168,7 @@ const tx = await eas.attest({
   data: {
     recipient: "0xFD50b031E778fAb33DfD2Fc3Ca66a1EeF0652165", // The recipient of the attestation
     expirationTime: 0, // 0 for no expiration
-    revocable: true, // Must match the schema's revocable status
+    revocable: true, // true only if the schema is revocable
     data: encodedData,
   },
 });
@@ -388,7 +390,7 @@ To manage costs for large data payloads, such as high-resolution images or video
 **Troubleshooting Common Errors**
 
 - **Invalid SchemaUID**: Ensure the `schemaUID` exists on the target network and corresponds to the schema string you are using for encoding.
-- **Transaction Reverted**: This can happen due to insufficient gas, an incorrect signer, or mismatched data (e.g., trying to create a non-revocable attestation with a revocable schema). Check the transaction details on a block explorer for more information.
+- **Transaction Reverted**: This can happen due to insufficient gas, an incorrect signer, or mismatched data (e.g., a revocable attestation under a non-revocable schema). Check the transaction details on a block explorer for more information.
 - **Encoding/Decoding Mismatch**: Verify that the data types and field names in your payload object exactly match the schema string used by the `SchemaEncoder`. Any discrepancy will lead to errors.
 
 ---

@@ -4,7 +4,7 @@ This appendix provides authoritative guidance on the use of Spatial Reference Sy
 
 ### Deprecation of Legacy Shorthand Codes
 
-The Location Protocol deprecates the use of shorthand CRS codes, such as `EPSG:4326`, in favor of fully-qualified URI (Uniform Resource Identifier) or URN (Uniform Resource Name) identifiers. While shorthand codes have been widely used, they introduce ambiguity and are not aligned with modern web standards for the following reasons:
+Shorthand CRS codes, such as `EPSG:4326`, are not valid `srs` values: the Location Protocol requires fully-qualified URI (Uniform Resource Identifier) or URN (Uniform Resource Name) identifiers, and the schema rejects shorthand codes. While shorthand codes have been widely used, they introduce ambiguity and are not aligned with modern web standards for the following reasons:
 
 * **Ambiguity of Coordinate Order:** Shorthand codes often do not explicitly define the coordinate order (`latitude, longitude` vs. `longitude, latitude`), which has been a persistent source of errors in geospatial data processing. For example, while the traditional GIS order for EPSG:4326 is `latitude, longitude`, many web-oriented systems, including GeoJSON, default to `longitude, latitude`.
 * **Lack of Machine-Readability:** Shorthand codes are not inherently machine-readable or resolvable on the web. They are simply strings that require prior knowledge or external lookup tables to be understood by software. URIs, on the other hand, can be dereferenced to access a full, machine-readable definition of the CRS.
@@ -51,6 +51,14 @@ urn:ogc:def:crs:{authority}:{version}:{code}
 
 The `{version}` segment may be empty (e.g. for the EPSG authority, which versions its registry separately). Note the use of `:` as the separator and the omission of `www.opengis.net` — these are the structural differences from the URI form.
 
+#### Reference Systems Outside the OGC Registry
+
+A reference system that the OGC registry does not hold, such as a local engineering grid or a planetary CRS, can be identified by any HTTP(S) URI or URN that resolves to its definition. That definition SHOULD be [WKT2](https://docs.ogc.org/is/18-010r7/18-010r7.html) (ISO 19162:2019, OGC 18-010r7), the current well-known text encoding of coordinate reference systems, or [PROJJSON](https://proj.org/en/latest/specifications/projjson.html), the JSON encoding of the same model that PROJ uses. WKT2 is the default in PROJ 6 and later and GDAL 3 and later, and it replaces the older WKT1 (OGC 01-009), whose axis order can be implicit.
+
+A WKT2 definition states the axis order of the CRS with `AXIS[..., ORDER[n]]`. That order describes the CRS. It does not change the order of coordinates in `location`, which the location type fixes (see [Axis Order](../specification/location-types.md#axis-order)).
+
+The `srs` value is the identifier, not the definition: a WKT2 or PROJJSON text is not a valid `srs` value.
+
 #### Mapping shorthand codes to canonical identifiers
 
 Here are some examples of replacing shorthand codes with their canonical OGC identifiers:
@@ -75,7 +83,7 @@ The following table summarizes the expected coordinate order in different contex
 | **Wire Formats (e.g., GeoJSON)** | `longitude, latitude` | The standard for GeoJSON, as defined in RFC 7946. |
 | **Frontend Mapping Libraries** | Varies | Leaflet and Mapbox GL JS generally expect `[longitude, latitude]`, while OpenLayers can be configured to handle different orders. Always consult the documentation of the specific library. |
 
-**In the Location Protocol, the location type decides whether the `srs` affects coordinate order.** GeoJSON, `coordinate-decimal` and `scaledCoordinates` types fix their own order. GeoJSON types and `coordinate-decimal+lon-lat` list longitude, then latitude (or easting, then northing, for a GeoJSON type under a projected SRS), in alignment with the GeoJSON specification. `coordinate-decimal+lat-lon` lists latitude, then longitude. A `scaledCoordinates` value names its members: `x` is always longitude or easting, and `y` is latitude or northing. The `srs` does not change it, and a parser never reorders such coordinates to match the `srs`. A `wkt` value has no order of its own and is read in the order its `srs` defines. `h3`, `geohash` and `address` values hold no coordinates, so the `srs` does not affect how they are read. See [Axis Order](../specification/location-types.md#axis-order).
+**In the Location Protocol, the location type fixes the coordinate order, and the `srs` never changes it.** GeoJSON types, `wkt` and `coordinate-decimal+lon-lat` list longitude, then latitude (or easting, then northing, under a projected SRS), in alignment with the GeoJSON specification. `coordinate-decimal+lat-lon` lists latitude, then longitude. A `scaledCoordinates` value names its members: `x` is always longitude or easting, and `y` is latitude or northing. `h3`, `geohash` and `address` values hold no coordinates. A parser never reorders coordinates to match the `srs`. See [Axis Order](../specification/location-types.md#axis-order).
 
 ### Integration Guidance for Implementers
 
@@ -83,8 +91,8 @@ Implementers of the Location Protocol should follow these guidelines to ensure p
 
 #### Accepting and Normalizing CRS Identifiers
 
-* **At the boundaries of a system (e.g., API endpoints), implementations SHOULD accept only URI/URN identifiers for CRS.** Shorthand codes SHOULD be rejected with an appropriate error message.
-* **If an implementation chooses to accept shorthand codes for backward compatibility, it MUST normalize them internally to their canonical URI/URN counterparts.** This normalization should be based on a curated and well-documented mapping of a limited set of common shorthand codes to their URIs.
+* **A payload's `srs` MUST be a URI or URN.** The schema rejects shorthand codes.
+* **An application MAY accept shorthand codes in its own input, such as an API request or a form, but MUST convert them to their canonical URI or URN before it writes a payload.** The conversion should use a curated and well-documented mapping of a limited set of common shorthand codes, such as the [mapping table](#mapping-shorthand-codes-to-canonical-identifiers) above.
 
 #### Declaring CRS and Coordinate Order
 
@@ -133,75 +141,26 @@ function isValidCrsIdentifier(identifier: string): boolean {
 
 #### Deciding Coordinate Order
 
-GeoJSON, `coordinate-decimal` and `scaledCoordinates` types fix their own order, so the parser uses that order and reports a warning when the declared `srs` disagrees, without reordering anything. A `wkt` value is read in the order its `srs` defines. `h3`, `geohash` and `address` values hold no coordinates, so they have no axis order and the `srs` is not used to read them. A parser may warn when such a payload declares an `srs` that is not a WGS 84 geographic one.
+The location type alone decides the order, so a parser looks it up by `location_type` and does not consult the `srs`.
 
 ```typescript
-type AxisOrder = "x-first" | "y-first"; // x: longitude or easting
+type AxisOrder = "x-first" | "y-first" | "none"; // x: longitude or easting
 
-// The order each type fixes. `wkt` is absent: its order comes from the srs.
-const typeAxisOrder: Record<string, AxisOrder> = {
+const axisOrder: Record<string, AxisOrder> = {
   "coordinate-decimal+lon-lat": "x-first",
   "coordinate-decimal+lat-lon": "y-first",
   "geojson": "x-first",
   "geojson-point": "x-first",
   "geojson-line": "x-first",
   "geojson-polygon": "x-first",
-  // x is always longitude or easting, whatever the srs.
-  "scaledCoordinates": "x-first"
+  "wkt": "x-first",
+  // Members are named: x is longitude or easting, y is latitude or northing.
+  "scaledCoordinates": "x-first",
+  // No coordinates to order.
+  "h3": "none",
+  "geohash": "none",
+  "address": "none"
 };
-
-// Types whose value holds no coordinates. The srs does not affect them.
-const typesWithoutCoordinates = new Set(["h3", "geohash", "address"]);
-
-// This is a simplified example. A real implementation would read the
-// axis order from the CRS definition.
-const srsAxisOrder: Record<string, AxisOrder> = {
-  "http://www.opengis.net/def/crs/OGC/1.3/CRS84": "x-first",
-  "urn:ogc:def:crs:OGC:1.3:CRS84": "x-first",
-  "http://www.opengis.net/def/crs/EPSG/0/4326": "y-first",
-  "urn:ogc:def:crs:EPSG::4326": "y-first",
-  "http://www.opengis.net/def/crs/EPSG/0/3857": "x-first",
-  "urn:ogc:def:crs:EPSG::3857": "x-first"
-};
-
-// Also simplified: a real implementation would read this from the CRS
-// definition too.
-const projectedSrs = new Set([
-  "http://www.opengis.net/def/crs/EPSG/0/3857",
-  "urn:ogc:def:crs:EPSG::3857"
-]);
-
-function decideAxisOrder(locationType: string, srs: string):
-    { order: AxisOrder | undefined; warnings: string[] } {
-  if (typesWithoutCoordinates.has(locationType)) {
-    // No coordinates to order. A parser may add a warning here when the
-    // srs is not a WGS 84 geographic one; the value is read the same way.
-    return { order: undefined, warnings: [] };
-  }
-
-  const fixed = typeAxisOrder[locationType];
-  const declared = srsAxisOrder[srs];
-
-  if (fixed === undefined) {
-    // wkt: read in the srs's order. undefined when the srs is not known;
-    // this specification does not define a fallback.
-    return { order: declared, warnings: [] };
-  }
-
-  const warnings: string[] = [];
-  if (locationType.startsWith("coordinate-decimal") && projectedSrs.has(srs)) {
-    warnings.push(
-      `srs ${srs} is projected, but a ${locationType} value is in degrees.`
-    );
-  }
-  if (declared !== undefined && declared !== fixed) {
-    warnings.push(
-      `srs ${srs} is ${declared}, but ${locationType} is ${fixed}. ` +
-      `Coordinates were read in the type's order, not reordered.`
-    );
-  }
-  return { order: fixed, warnings };
-}
 ```
 
 ### Supporting Resources

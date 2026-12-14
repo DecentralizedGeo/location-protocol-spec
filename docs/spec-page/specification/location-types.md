@@ -28,47 +28,33 @@ The current implementation uses simple, unversioned string identifiers for `loca
 | `geojson`                 | Any supported GeoJSON Geometry object (`Point`, `LineString`, or `Polygon`). The geometry's own `type` member identifies its shape. |
 | `geojson-point`           | A GeoJSON Point object representing a single geographic location.                                                                                   |
 | `geojson-line`            | A GeoJSON LineString object representing a linear geographic feature as an array of two or more positions.                                                                                 |
-| `geojson-polygon`         | A GeoJSON Polygon object representing a geographic boundary or area. The first and last positions are equivalent, and they MUST contain identical values; their representation SHOULD also be identical. |
+| `geojson-polygon`         | A GeoJSON Polygon object representing a geographic boundary or area. |
 | `h3`                        | An H3 geospatial index representing a hexagonal cell.                                                                                                |
 | `geohash`                   | A Geohash string representing a geographic bounding box.                                                                                             |
-| `wkt`                       | A Well-Known Text (WKT) representation of a geometric object, read in the axis order its `srs` defines (see [Axis Order](#axis-order)). |
+| `wkt`                       | A Well-Known Text (WKT) geometry as defined by [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4), such as `POINT (-103.771556 44.967243)` or, with elevation, `POINT Z (-103.771556 44.967243 1250)`. It always lists longitude or easting first (see [Axis Order](#axis-order)). This is geometry WKT; WKT2 (ISO 19162) describes reference systems, not locations. |
 | `address`                   | A standard mailing or street address.                                                                                                                |
-| `scaledCoordinates`         | A scaled integer representation of coordinate pairs, representing points, lines, or polygons. `x` is always longitude or easting (see [Axis Order](#axis-order)). |
+| `scaledCoordinates`         | A point as integers `x` and `y` with an integer `scale` greater than 0. The coordinate values are `x / scale` and `y / scale`: `{"x": -1037715560, "y": 449672430, "scale": 10000000}` is longitude -103.771556, latitude 44.967243. `x` is always longitude or easting (see [Axis Order](#axis-order)). |
 
-!!! note
-    All geojson location types must conform to the GeoJSON specification defined in [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946).
+!!! note "Each type follows its format's own standard"
+    A location type wraps an existing format, and a `location` value MUST be valid under that format's standard: [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946) for the geojson types, [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4) WKT for `wkt`, and the H3 and Geohash encodings for `h3` and `geohash`. This specification does not restate those standards. The schema checks the structure the protocol relies on, such as the shape of GeoJSON `coordinates`, but not every rule of each format, such as closed polygon rings or coordinate ranges. Writers are responsible for producing valid values, and validators MAY check more than the schema does.
 
 `geojson` and the shape-specific types (`geojson-point`, `geojson-line`, `geojson-polygon`) are equally valid. Use a shape-specific type when consumers should be able to filter by shape without reading `location`. Use `geojson` when the shape varies or is decided at runtime. For `geojson`, validators MUST read the geometry's `type` member and validate `location` against that geometry type.
 
 ### Axis Order
 
-Which coordinate comes first depends on the location type. Most types fix their own order. `wkt` takes its order from the `srs`. `h3`, `geohash` and `address` values hold no coordinates, so the `srs` does not affect how they are read.
-
-**Types that fix their order.** For the `coordinate-decimal` types, all geojson location types and `scaledCoordinates`, the `srs` does not change coordinate order:
+Every location type fixes its own coordinate order, and the `srs` does not change it. The `srs` says what the coordinates mean, such as the datum, the units and whether they are projected; the type says which one comes first. Parsers MUST read coordinates in the order the type fixes and MUST NOT reorder them to match the `srs`.
 
 - `coordinate-decimal+lon-lat` MUST list longitude, then latitude, in decimal degrees.
 - `coordinate-decimal+lat-lon` MUST list latitude, then longitude, in decimal degrees.
 - All geojson location types MUST list the x coordinate first: longitude, then latitude, or for a projected SRS, easting, then northing. This follows [RFC 7946 §3.1.1](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.1).
-- A `scaledCoordinates` value names its members instead of ordering them. `x` MUST hold the longitude, or for a projected SRS the easting; `y` MUST hold the latitude, or the northing. This holds whatever the axis order of the `srs`.
-- Payloads using `coordinate-decimal+lon-lat` or a geojson location type SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form). It is WGS 84 with longitude/latitude axis order, so the declared `srs` matches the coordinates.
-- Payloads using `coordinate-decimal+lat-lon` SHOULD declare the EPSG:4326 identifier (`http://www.opengis.net/def/crs/EPSG/0/4326` or its URN form). It is WGS 84 with latitude/longitude axis order, so the declared `srs` matches the coordinates.
-- If the authority axis order of the declared `srs` differs from the order the type fixes (for example, EPSG:4326, which puts latitude first, with a geojson type, or CRS84 with `coordinate-decimal+lat-lon`), parsers MUST read the coordinates in the type's order and SHOULD report a warning. They MUST NOT reorder the coordinates to match the `srs`.
-- A `coordinate-decimal` value is always in degrees. If the declared `srs` is projected, it contradicts the type, and parsers SHOULD report a warning.
+- `wkt` MUST list the x coordinate first, as GeoJSON does. A WKT geometry carries no axis order of its own, so this holds whatever the `srs` declares: a point under EPSG:4326 is still written `POINT (longitude latitude)`.
+- A `scaledCoordinates` value names its members instead of ordering them. `x` MUST hold the longitude, or for a projected SRS the easting; `y` MUST hold the latitude, or the northing.
+- `h3`, `geohash` and `address` values hold no coordinates. An `h3` or `geohash` value names a cell of a grid that its encoding ties to WGS 84, so it identifies the same cell, and any geometry derived from it is in WGS 84, whatever the `srs` says. An `address` value is text.
 
-**`wkt`.** A WKT value carries no axis order of its own, so it is read in the axis order its `srs` defines:
+Recommended `srs` values, so that the declared `srs` matches the coordinates:
 
-- Under EPSG:4326, in any of its forms: latitude, then longitude.
-- Under CRS84, in any of its forms: longitude, then latitude.
-- Under a projected `srs`: the order its authority defines, for example easting, then northing, for EPSG:3857 and the WGS 84 UTM zones.
-
-**`h3`, `geohash` and `address`.** These values hold no coordinates, so the `srs` does not change how they are read:
-
-- An `h3` or `geohash` value names a cell of a grid that its encoding ties to WGS 84 latitude and longitude. It identifies the same cell whatever the `srs` says.
-- An `address` value is text and has no reference system.
-- The `srs` field is still required. Payloads using these types SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form).
-- Parsers MUST NOT use the `srs` to interpret, transform or reorder these values. Any value that is valid for the `srs` field is acceptable with these types, and parsers MUST NOT reject a payload because that value is not a WGS 84 identifier.
-- Parsers MAY report a warning when one of these types declares an `srs` that is not a WGS 84 geographic one, such as a projected `srs` with an `h3` value. It is likely a mistake by the writer, but it does not change how the value is read.
-- A geometry derived from an `h3` or `geohash` cell, such as its boundary, is in WGS 84 whatever the `srs` says.
+- `coordinate-decimal+lat-lon` SHOULD declare the EPSG:4326 identifier (`http://www.opengis.net/def/crs/EPSG/0/4326` or its URN form), which is WGS 84 with latitude first.
+- Geographic coordinates of every other type, and `h3`, `geohash` and `address` values, SHOULD declare the CRS84 identifier (`http://www.opengis.net/def/crs/OGC/1.3/CRS84` or its URN form), which is WGS 84 with longitude first.
 
 A consumer may store or serve coordinates in one fixed order, such as longitude first, after reading them. That reorders the stored result, not how the value is read.
 
@@ -206,7 +192,7 @@ Represents a rectangular cell by its Geohash string. As with `h3`, the `srs` doe
 
 ### Extensibility and Versioning
 
-The protocol's extensibility allows developers to define and use custom location types for specific use cases. However, for broad interoperability, it is highly recommended to register new types.
+Developers can define custom location types. A custom type MUST be named `<namespace>.<type>.v<major>`, following the [Standardized Naming Convention](#standardized-naming-convention), for example `community.what3words.v1`. Because the `location_type` is what tells a consumer how to parse `location`, whoever defines a custom type MUST publish what format its `location` holds and how to read it. The schema accepts any name that follows the pattern and does not check the `location` value of a custom type. Registering a type makes its definition available to everyone and is recommended for broad interoperability.
 
 **Proposing a New Type**
 

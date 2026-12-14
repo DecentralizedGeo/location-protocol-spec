@@ -88,10 +88,10 @@ Location Protocol payloads are encoded for efficient and deterministic transport
 
 ### JavaScript/TypeScript (Node.js)
 
-This example uses the `cbor-x` and built-in `Buffer` modules.
+This example uses the `cborg` and built-in `Buffer` modules. `rfc8949EncodeOptions` turns on the deterministic encoding the protocol requires: map keys in RFC 8949 order and the shortest float form. Many CBOR libraries, including `cbor-x`, do not do this by default.
 
 ```typescript
-import { encode, decode } from "cbor-x";
+import { encode, decode, rfc8949EncodeOptions } from "cborg";
 
 // Payload from the previous example
 const payload = {
@@ -101,8 +101,8 @@ const payload = {
   location: [-74.006, 40.7128],
 };
 
-// 1. Encode payload to CBOR
-const cborData = encode(payload);
+// 1. Encode payload to deterministic CBOR
+const cborData = encode(payload, rfc8949EncodeOptions);
 
 // 2. Encode CBOR to Base64url
 const encodedPayload = Buffer.from(cborData).toString("base64url");
@@ -187,8 +187,8 @@ It uses the single-payload schema (`string locationPayload`), which is the alter
 ```typescript
 import {
   EAS,
-  Offchain,
   SchemaEncoder,
+  ZERO_BYTES32,
 } from "@ethereum-attestation-service/eas-sdk";
 import { ethers } from "ethers";
 
@@ -214,8 +214,10 @@ async function createLocationAttestation(encodedPayload: string) {
 
   const attestationData = {
     recipient: ethers.ZeroAddress, // Or a specific recipient
-    expirationTime: 0, // No expiration
-    revocable: true,
+    time: BigInt(Math.floor(Date.now() / 1000)), // Creation time, in seconds
+    expirationTime: 0n, // No expiration
+    revocable: true, // Only if the schema is revocable
+    refUID: ZERO_BYTES32, // No related attestation
     schema: schemaUID,
     data: schemaEncoder.encodeData([
       { name: "locationPayload", value: encodedPayload, type: "string" },
@@ -252,12 +254,12 @@ For use cases requiring on-chain logic, attestations can be created directly by 
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IEAS, AttestationRequest } from "@eas/contracts/IEAS.sol";
-import { ISchemaRegistry } from "@eas/contracts/ISchemaRegistry.sol";
+import { IEAS, AttestationRequest, AttestationRequestData } from "@ethereum-attestation-service/eas-contracts/contracts/IEAS.sol";
+import { EMPTY_UID, NO_EXPIRATION_TIME } from "@ethereum-attestation-service/eas-contracts/contracts/Common.sol";
 
 contract LocationAttestor {
-    IEAS private eas;
-    bytes32 private locationSchemaUID;
+    IEAS private immutable eas;
+    bytes32 private immutable locationSchemaUID;
 
     event LocationAttested(address indexed attester, bytes32 uid);
 
@@ -268,6 +270,7 @@ contract LocationAttestor {
 
     /**
      * @notice Creates an on-chain attestation with a Location Protocol payload.
+     * The attester recorded by EAS is this contract, not msg.sender.
      * @param recipient The address receiving the attestation.
      * @param encodedPayload The Base64url encoded location payload.
      * @return uid The UID of the newly created attestation.
@@ -280,9 +283,9 @@ contract LocationAttestor {
             schema: locationSchemaUID,
             data: AttestationRequestData({
                 recipient: recipient,
-                expirationTime: 0, // No expiration
-                revocable: true,
-                refUID: bytes32(0),
+                expirationTime: NO_EXPIRATION_TIME,
+                revocable: true, // Only if the schema is revocable
+                refUID: EMPTY_UID,
                 data: encodedData,
                 value: 0
             })
@@ -308,7 +311,7 @@ This is the most common pattern. After receiving an attestation, you decode the 
 
 ```typescript
 import Ajv from "ajv";
-import { decode } from "cbor-x";
+import { decode } from "cborg";
 import { Buffer } from "buffer";
 
 const ajv = new Ajv();
@@ -365,42 +368,45 @@ Full on-chain payload validation is often too gas-intensive. Instead, smart cont
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IEAS } from "@eas/contracts/IEAS.sol";
+import { IEAS } from "@ethereum-attestation-service/eas-contracts/contracts/IEAS.sol";
+import { Attestation, EMPTY_UID, NO_EXPIRATION_TIME } from "@ethereum-attestation-service/eas-contracts/contracts/Common.sol";
 
 contract LocationVerifier {
-    IEAS private eas;
+    IEAS private immutable eas;
+    bytes32 private immutable locationSchemaUID;
 
-    constructor(address _easAddress) {
+    constructor(address _easAddress, bytes32 _schemaUID) {
         eas = IEAS(_easAddress);
+        locationSchemaUID = _schemaUID;
     }
 
     /**
-     * @notice Checks if an attestation with the given UID is valid on the EAS contract.
+     * @notice Checks that an attestation exists, uses the Location Protocol
+     * schema, and is neither revoked nor expired.
      * @param attestationUID The UID of the attestation to check.
-     * @return True if the attestation exists and has not been revoked.
      */
     function isAttestationValid(bytes32 attestationUID) public view returns (bool) {
-        // getAttestation will revert if the UID does not exist.
-        // We also check that the attestation has not been revoked.
-        try eas.getAttestation(attestationUID) returns (IEAS.Attestation memory att) {
-            return !att.revoked;
-        } catch {
-            return false;
-        }
+        // getAttestation does not revert for an unknown UID. It returns an
+        // empty attestation, whose uid is zero.
+        Attestation memory att = eas.getAttestation(attestationUID);
+        return _isValid(att);
     }
 
     /**
-     * @notice Checks that an attestation was made by a specific trusted attester.
+     * @notice Checks that an attestation is valid and was made by a trusted attester.
      * @param attestationUID The UID of the attestation.
      * @param trustedAttester The address of the attester to verify against.
-     * @return True if the attestation is valid and was made by the trusted attester.
      */
     function isAttestationFromTrustedSource(bytes32 attestationUID, address trustedAttester) public view returns (bool) {
-         try eas.getAttestation(attestationUID) returns (IEAS.Attestation memory att) {
-            return !att.revoked && att.attester == trustedAttester;
-        } catch {
-            return false;
-        }
+        Attestation memory att = eas.getAttestation(attestationUID);
+        return _isValid(att) && att.attester == trustedAttester;
+    }
+
+    function _isValid(Attestation memory att) private view returns (bool) {
+        return att.uid != EMPTY_UID
+            && att.schema == locationSchemaUID
+            && att.revocationTime == 0
+            && (att.expirationTime == NO_EXPIRATION_TIME || att.expirationTime > block.timestamp);
     }
 }
 ```

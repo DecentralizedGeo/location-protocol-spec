@@ -99,13 +99,11 @@ The following snippets define the schema for the optional composable fields.
   },
   "stamp_type": {
     "type": "string",
-    "description": "Identifier for the proof mechanism that produced the stamp.",
-    "minLength": 1
+    "description": "Identifier for the proof mechanism that produced the stamp."
   },
   "stamp": {
     "type": "string",
-    "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
-    "minLength": 1
+    "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."
   }
 }
 ```
@@ -114,7 +112,7 @@ The following snippets define the schema for the optional composable fields.
 
 The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, `stamp_type` and `stamp`. A **stamp** is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the signature on the record itself, when it has one.
 
-A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them.
+A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them. How a stamp's payload refers to the claim it supports, for example with an EAS `refUID`, is left to the application.
 
 The two fields are flat rather than grouped under a parent object. Attestation layers such as EAS have no nested objects, so a group would have to be serialized into one opaque string. That repeats key names in every record and hides the values from indexers. As flat fields, each value stays directly readable.
 
@@ -130,6 +128,7 @@ The two fields are flat rather than grouped under a parent object. Attestation l
 - **Constraints**:
   - When `stamp_type` is present, `stamp` MUST also be present.
   - The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., `<mechanism>.v<major>`).
+  - Whoever defines a stamp type MUST publish what its `stamp` holds and how to verify it, because the `stamp_type` is what tells a verifier which validation logic to apply.
   - A registry of stamp types is pending (see [Extension Registration and Discovery](#extension-registration-and-discovery)). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.
 
 ---

@@ -309,6 +309,39 @@ LP_VERSION_MUST_ACCEPT = [
 ]
 
 
+# (id, location_type, location). A custom location type is named
+# <namespace>.<type>.v<major>; the schema accepts any location value for it.
+LOCATION_TYPE_MUST_ACCEPT = [
+    ("custom-type-string", "community.what3words.v1", "///filled.count.soap"),
+    ("custom-type-object", "acme.grid-cell.v2", {"row": 4, "col": 7}),
+    ("custom-type-plus", "acme.coordinate-ddm+lat-lon.v1", ["4458.03N", "10346.29W"]),
+    ("registered-type-unchanged", "h3", "8928308280fffff"),
+]
+
+# (id, location_type). Each must be rejected whatever the location value.
+LOCATION_TYPE_MUST_REJECT = [
+    ("custom-type-no-version", "community.what3words"),
+    ("custom-type-no-namespace", "what3words.v1"),
+    ("custom-type-uppercase", "community.What3words.v1"),
+    ("custom-type-version-leading-zero", "community.what3words.v01"),
+    ("custom-type-empty-segment", "community..v1"),
+    ("custom-type-trailing-newline", "community.what3words.v1\n"),
+    ("unregistered-bare-name", "what3words"),
+]
+
+
+def check_location_type(validator: Draft7Validator) -> List[str]:
+    base = {"lp_version": "0.3.0", "srs": CRS84}
+    failures: List[str] = []
+    for case_id, location_type, location in LOCATION_TYPE_MUST_ACCEPT:
+        if not validator.is_valid({**base, "location_type": location_type, "location": location}):
+            failures.append(f"must-accept {case_id}: {location_type!r} no longer validates")
+    for case_id, location_type in LOCATION_TYPE_MUST_REJECT:
+        if validator.is_valid({**base, "location_type": location_type, "location": "x"}):
+            failures.append(f"must-reject {case_id}: {location_type!r} validates but should be rejected")
+    return failures
+
+
 def check_lp_version(validator: Draft7Validator) -> List[str]:
     base = {"srs": CRS84, "location_type": "h3", "location": "8928308280fffff"}
     failures: List[str] = []
@@ -483,6 +516,7 @@ def main() -> int:
     failures.extend(check_must_reject(validator))
     failures.extend(check_srs(validator))
     failures.extend(check_lp_version(validator))
+    failures.extend(check_location_type(validator))
     failures.extend(check_jcs_self_test())
 
     if not vectors:
@@ -491,8 +525,10 @@ def main() -> int:
     for line in failures:
         print(line)
     print(
-        f"Checked {len(vectors)} vector(s), {len(MUST_REJECT) + len(SRS_MUST_REJECT) + len(LP_VERSION_MUST_REJECT)} must-reject case(s) "
-        f"and {len(SRS_MUST_ACCEPT) + len(LP_VERSION_MUST_ACCEPT)} must-accept case(s); {len(failures)} failure(s)."
+        f"Checked {len(vectors)} vector(s), "
+        f"{len(MUST_REJECT) + len(SRS_MUST_REJECT) + len(LP_VERSION_MUST_REJECT) + len(LOCATION_TYPE_MUST_REJECT)} must-reject case(s) "
+        f"and {len(SRS_MUST_ACCEPT) + len(LP_VERSION_MUST_ACCEPT) + len(LOCATION_TYPE_MUST_ACCEPT)} must-accept case(s); "
+        f"{len(failures)} failure(s)."
     )
     return 1 if failures else 0
 

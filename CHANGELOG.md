@@ -27,14 +27,19 @@ Payloads, encoders and EAS integrations written for 0.2.0 need the changes below
 ### Deprecated
 
 - **`proof`.** The `proof` object is replaced by two top-level fields: `proof.stamp_types` becomes `stamp_type`, and `proof.stamps` becomes `stamp`. Each requires the other. The schema accepts `proof` in every 0.x version, and 1.0.0 removes it. Parsers should read `proof` as the flat fields and warn; if a payload has both, the flat fields win.
-- **Shorthand `srs` codes in input.** An application that accepts a shorthand code from a user must convert it to an OGC identifier before it writes a payload.
+- **Shorthand `srs` codes in input.** An application may still accept a shorthand code from a user, but must convert it to an OGC identifier before it writes a payload.
 
 ### Added
 
 - Location types `coordinate-decimal+lat-lon` (latitude first) and `geojson` (any supported GeoJSON geometry).
-- Axis-order rules. The location type fixes the order for coordinate and GeoJSON types, `wkt` follows the `srs`, and `srs` does not apply to `h3`, `geohash` or `address`.
+- Axis-order rules. Every location type fixes its own coordinate order, and the `srs` never changes it. GeoJSON types and `wkt` list x first (longitude or easting), so a WKT point under EPSG:4326 is still `POINT (longitude latitude)`. `h3`, `geohash` and `address` values hold no coordinates.
+- Custom location types. A `location_type` named `<namespace>.<type>.v<major>`, such as `community.what3words.v1`, is accepted by the schema, which does not check its `location`. Whoever defines a custom type, or a custom `stamp_type`, must publish how to read it.
+- `scaledCoordinates` defines `scale`: the coordinate values are `x / scale` and `y / scale`.
+- The `wkt` type cites OGC Simple Features 1.2.1 (OGC 06-103r4), which includes `Z` and `M` coordinates.
+- Guidance for reference systems outside the OGC registry: the `srs` URI or URN should resolve to a WKT2 (ISO 19162:2019) or PROJJSON definition.
 - The URN form of OGC CRS identifiers, alongside the HTTP URI form.
 - Off-chain EAS attestations: the EIP-712 structure, the UID computation, how integers are written in JSON, verification steps, and what a valid signature does and does not prove.
+- Field-level EAS attestations encode an optional field the payload omits as its zero value (`0` or `""`), and readers treat a zero value as absent.
 - "What a Signature Covers" in the encoding guide. It says which bytes are signed in each case: the payload hash for a payload signature, and the EIP-712 attestation message for EAS. The payload hash is not signed in a field-level EAS attestation.
 - Core concepts: Location Stamp, Digital Keys and Digital Signature.
 - Each release's schema has a versioned `$id`, the schema file at the release tag (`…/refs/tags/v0.3.0/json-schema/schema.json`), and validators select the schema by `lp_version`.
@@ -45,8 +50,18 @@ Payloads, encoders and EAS integrations written for 0.2.0 need the changes below
 ### Changed
 
 - Signing is optional. A Location Record can be unsigned, and the docs no longer imply that a signature or a stamp is required.
-- Doc examples use snake_case field names, integer `event_timestamp` values and the current `lp_version`, and CI validates them against the schema.
+- Doc examples use snake_case field names, integer `event_timestamp` values and the current `lp_version`. CI validates them against the schema, checks that the examples marked invalid are rejected, and fails on an example that is not valid JSON.
+- The `srs` schema no longer sets `"format": "uri"`. Its pattern alone decides what is accepted, so validators that check formats and those that do not give the same result.
+- `stamp_type` and `stamp` accept empty strings, as an attestation schema that includes them writes when a record has no stamp.
+- The schema says what it checks: the structure the protocol relies on, not every rule of GeoJSON, WKT, H3 or Geohash, which values must still follow.
 - The versioning policy states how 0.x releases are versioned, and when deprecated fields are removed.
+
+### Fixed
+
+- The JavaScript encoding example uses `cborg` with `rfc8949EncodeOptions`. The `cbor-x` defaults it used did not sort map keys, so its output was not deterministic.
+- The Solidity examples compile against the EAS contracts. The verifier no longer accepts an unknown UID, and it checks the schema, revocation and expiry.
+- The EAS SDK example passes `time` and `refUID`, which `signOffchainAttestation` requires.
+- The EAS troubleshooting text had the revocable rule backwards: EAS rejects a revocable attestation under a non-revocable schema.
 
 ## [0.2.0] - 2026-12-13
 

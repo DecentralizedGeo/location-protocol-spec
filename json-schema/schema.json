@@ -15,16 +15,7 @@
       "$ref": "#/definitions/location_type"
     },
     "location": {
-      "description": "The location data, whose format is determined by location_type.",
-      "anyOf": [
-        { "$ref": "#/definitions/locationCoordinateDecimal" },
-        { "$ref": "#/definitions/locationGeoJSON" },
-        { "$ref": "#/definitions/locationH3" },
-        { "$ref": "#/definitions/locationGeohash" },
-        { "$ref": "#/definitions/locationWKT" },
-        { "$ref": "#/definitions/locationAddress" },
-        { "$ref": "#/definitions/locationScaledCoordinates" }
-      ]
+      "description": "The location data, whose format is determined by location_type. The oneOf branches below check it for each registered type; a custom type's definition sets its format."
     },
     "event_timestamp": {
       "$ref": "#/definitions/event_timestamp"
@@ -137,6 +128,12 @@
         "location": { "$ref": "#/definitions/locationScaledCoordinates" }
       },
       "required": ["location_type", "location"]
+    },
+    {
+      "properties": {
+        "location_type": { "$ref": "#/definitions/customLocationType" }
+      },
+      "required": ["location_type", "location"]
     }
   ],
   "definitions": {
@@ -149,7 +146,6 @@
     "srs": {
       "type": "string",
       "description": "The Spatial Reference System identifier, following OGC standards. Both the HTTP URI form (http://www.opengis.net/def/crs/{authority}/{version}/{code}) and the URN form (urn:ogc:def:crs:{authority}:{version}:{code}) are accepted. The value must be an HTTP(S) URI or a URN; shorthand codes such as 'EPSG:4326' are rejected.",
-      "format": "uri",
       "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])",
       "examples": [
         "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -160,8 +156,21 @@
     },
     "location_type": {
       "type": "string",
-      "description": "Identifier for the location data format.",
+      "description": "Identifier for the location data format: a registered type, or a custom type named <namespace>.<type>.v<major>.",
+      "anyOf": [
+        { "$ref": "#/definitions/registeredLocationType" },
+        { "$ref": "#/definitions/customLocationType" }
+      ]
+    },
+    "registeredLocationType": {
+      "description": "A location type in the Location Type Registry.",
       "enum": ["coordinate-decimal+lon-lat", "coordinate-decimal+lat-lon", "geojson", "geojson-point", "geojson-line", "geojson-polygon", "h3", "geohash", "wkt", "address", "scaledCoordinates"]
+    },
+    "customLocationType": {
+      "description": "A custom location type, named <namespace>.<type>.v<major>, such as community.what3words.v1. The schema does not check its location value; the type's own definition sets the format.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+([+-][a-z0-9]+)*\\.v(0|[1-9][0-9]*)(?![\\s\\S])",
+      "examples": ["community.what3words.v1"]
     },
     "locationCoordinateDecimal": {
       "description": "Location as an array of two decimal-degree numbers. The location_type sets their order: longitude, latitude for coordinate-decimal+lon-lat; latitude, longitude for coordinate-decimal+lat-lon.",
@@ -218,7 +227,7 @@
       "pattern": "^[0123456789bcdefghjkmnpqrstuvwxyz]{1,13}(?![\\s\\S])"
     },
     "locationWKT": {
-      "description": "Location as a Well-Known Text (WKT) string.",
+      "description": "Location as a Well-Known Text (WKT) geometry string, as defined by OGC Simple Features 1.2.1 (OGC 06-103r4). Each coordinate lists x first: longitude or easting, then latitude or northing, whatever the axis order of the srs.",
       "type": "string"
     },
     "locationAddress": {
@@ -226,7 +235,7 @@
       "type": "string"
     },
     "locationScaledCoordinates": {
-      "description": "Location as scaled integer coordinates. x is always the longitude or easting and y the latitude or northing, whatever the axis order of the srs.",
+      "description": "Location as scaled integer coordinates. The coordinate values are x / scale and y / scale; for example, x = -1037715560 with scale = 10000000 is -103.771556. x is always the longitude or easting and y the latitude or northing, whatever the axis order of the srs.",
       "type": "object",
       "properties": {
         "x": { "type": "integer" },
@@ -260,13 +269,11 @@
     "stamp_type": {
       "type": "string",
       "description": "Identifier for the proof mechanism that produced the stamp.",
-      "minLength": 1,
       "examples": ["proofmode", "trusted_hardware.gps.v1"]
     },
     "stamp": {
       "type": "string",
-      "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type.",
-      "minLength": 1
+      "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."
     },
     "proof": {
       "type": "object",
