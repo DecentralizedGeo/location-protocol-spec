@@ -6,10 +6,15 @@ look like Location Protocol payloads, and validates each against
 json-schema/schema.json with the Draft 07 validator. Exits 1 on any failure,
 or if no payloads were found at all (the extractor is then broken).
 
-A block counts as a payload when it parses as a JSON object containing
-``lp_version`` or ``location_type``. Blocks that do not parse as JSON are
-skipped, which covers prose fragments and the deliberately invalid examples
-(those carry a ``// Invalid:`` comment inside the block).
+``//`` comments are removed before parsing; they are not JSON, but the docs use
+them to annotate examples. A block counts as a payload when it then parses as a
+JSON object containing ``lp_version`` or ``location_type``.
+
+- A block whose first line is a ``// Invalid`` comment is a deliberately
+  invalid example: the schema must reject it.
+- Every other payload must validate.
+- A block that does not parse, after comments are removed, is a failure. The
+  only blocks skipped are snippet includes (``--8<--``), which hold a file name.
 """
 
 from __future__ import annotations
@@ -43,6 +48,39 @@ def iter_json_blocks(path: Path) -> Iterable[Tuple[int, str]]:
             yield start, "\n".join(lines)
         elif in_block:
             lines.append(line)
+
+
+def strip_comments(text: str) -> str:
+    """Remove ``//`` line comments that are outside JSON strings."""
+    out: List[str] = []
+    in_string = escaped = False
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def is_invalid_example(text: str) -> bool:
+    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    return first.startswith("// Invalid")
 
 
 def iter_markdown_files(paths: Iterable[Path]) -> Iterable[Path]:
@@ -79,32 +117,43 @@ def main() -> int:
 
     validator = Draft7Validator(json.loads(args.schema.read_text(encoding="utf-8")))
 
-    checked = 0
+    checked = invalid_checked = 0
     failures: List[str] = []
     for md_path in iter_markdown_files(args.paths or resolve_default_paths()):
+        try:
+            shown = md_path.relative_to(REPO_ROOT)
+        except ValueError:
+            shown = md_path
         for line, text in iter_json_blocks(md_path):
+            if text.strip().startswith("--8<--"):
+                continue
             try:
-                data = json.loads(text)
-            except json.JSONDecodeError:
+                data = json.loads(strip_comments(text))
+            except json.JSONDecodeError as exc:
+                failures.append(f"{shown}:{line}: not valid JSON: {exc}")
+                continue
+            if is_invalid_example(text):
+                invalid_checked += 1
+                if validator.is_valid(data):
+                    failures.append(f"{shown}:{line}: marked '// Invalid' but the schema accepts it")
                 continue
             if not isinstance(data, dict) or not any(k in data for k in PAYLOAD_KEYS):
                 continue
             checked += 1
             error = next(iter(sorted(validator.iter_errors(data), key=str)), None)
             if error is not None:
-                try:
-                    shown = md_path.relative_to(REPO_ROOT)
-                except ValueError:
-                    shown = md_path
                 where = "/".join(str(p) for p in error.absolute_path) or "(root)"
                 failures.append(f"{shown}:{line}: {where}: {error.message}")
 
-    if checked == 0:
-        print("No payload examples found; the extractor is likely broken.")
+    if checked == 0 or invalid_checked == 0:
+        print("No valid or no invalid payload examples found; the extractor is likely broken.")
         return 1
     for failure in failures:
         print(f"FAIL {failure}")
-    print(f"{checked} payload(s) checked, {len(failures)} failure(s).")
+    print(
+        f"{checked} payload(s) checked, {invalid_checked} invalid example(s) checked, "
+        f"{len(failures)} failure(s)."
+    )
     return 1 if failures else 0
 
 

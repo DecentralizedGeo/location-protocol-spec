@@ -1,7 +1,6 @@
 # Checks that the schema is valid, that every payload example in the docs
-# validates against it, that lp_version examples match the VERSION file, and
-# that the golden encoding test vectors in
-# test-vectors/ are current and independently reproducible. The docs site
+# validates against it, that the schema still rejects and accepts the values it
+# should, and that lp_version examples match the VERSION file. The docs site
 # itself is built by the Netlify deploy preview on each pull request.
 name: CI
 
@@ -23,11 +22,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Only jsonschema and cbor2 are needed; this avoids installing the docs
-      # toolchain.
+      # Only jsonschema is needed; this avoids installing the docs toolchain.
       # Keep the range in step with the dev group in pyproject.toml.
       - name: Install dependencies
-        run: pip install "jsonschema>=4.26,<5" "cbor2>=6.3,<7"
+        run: pip install "jsonschema>=4.26,<5"
 
       - name: Verify JSON Schemas are valid Draft 07
         run: python scripts/verify_json_schema.py
@@ -35,11 +33,8 @@ jobs:
       - name: Validate doc payload examples against the canonical schema
         run: python scripts/validate_doc_examples.py
 
-      - name: Check lp_version examples, vectors and doc hashes match VERSION
+      - name: Check the schema's must-reject and must-accept cases
+        run: python scripts/validate_schema_cases.py
+
+      - name: Check lp_version examples match VERSION
         run: python scripts/sync_lp_version.py --check
-
-      - name: Check test vectors are up to date with the generator
-        run: python scripts/generate_test_vectors.py --check
-
-      - name: Validate encoding test vectors and doc cross-references
-        run: python scripts/validate_test_vectors.py

@@ -11,46 +11,49 @@ The base data model consists of four required fields: `lp_version`, `srs`, `loca
 - **Description**: A string that identifies the version of the Location Protocol specification to which the payload conforms. This ensures parsers can apply the correct rules for validation and interpretation. The field name uses snake_case and is namespaced with `lp_` to avoid conflicts when Location Protocol payloads are embedded within other specifications (e.g., STAC Items).
 - **Type**: `string`
 - **Constraints**:
-  - This field is **required**.
-  - The value MUST be a [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) version: `major.minor.patch`, optionally followed by a pre-release suffix (e.g., "1.2.0" or "1.2.0-rc.1"). Numeric parts have no leading zeros. Build metadata (`+…`) is not allowed.
-  - The value is the version of this specification that the payload follows, including any pre-release suffix of a release candidate.
+    - This field is **required**.
+    - The value MUST be a [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) version: `major.minor.patch`, optionally followed by a pre-release suffix (e.g., "1.2.0" or "1.2.0-rc.1"). Numeric parts have no leading zeros. Build metadata (`+…`) is not allowed.
+    - The value is the version of this specification that the payload follows, including any pre-release suffix of a release candidate.
+    - Validators use it to select the schema for that version (see [Validation Procedure](schemas.md#validation-procedure)).
 
 **`srs`**
 
 - **Description**: A canonical OGC identifier specifying the Spatial Reference System (SRS) used for the coordinate values within the `location` field. Using a resolvable, machine-readable identifier is critical for unambiguous spatial interpretation and interoperability.
 - **Type**: `string`
 - **Constraints**:
-  - This field is **required**, including for location types that hold no coordinates (`h3`, `geohash` and `address`). For those types the `srs` does not affect how `location` is read. See [Axis Order](location-types.md#axis-order).
-  - The value MUST be a valid HTTP(S) URI or URN, with the scheme (`http`, `https` or `urn`) written in lower case. The schema rejects other URI schemes and upper-case forms such as `URN:` or `HTTP://`.
-  - The value SHOULD use one of the two canonical OGC forms — both are accepted and equivalent:
-    - **HTTP URI**: `http://www.opengis.net/def/crs/{authority}/{version}/{code}`
-        - `http://www.opengis.net/def/crs/EPSG/0/4326` for WGS 84 with latitude/longitude order.
-        - `http://www.opengis.net/def/crs/OGC/1.3/CRS84` for WGS 84 with longitude/latitude order.
-    - **URN**: `urn:ogc:def:crs:{authority}:{version}:{code}`
-        - `urn:ogc:def:crs:EPSG::4326` for WGS 84 with latitude/longitude order.
-        - `urn:ogc:def:crs:OGC:1.3:CRS84` for WGS 84 with longitude/latitude order.
+    - This field is **required**, including for location types that hold no coordinates (`h3`, `geohash` and `address`). The `srs` never changes coordinate order, which the `location_type` fixes. See [Axis Order](location-types.md#axis-order).
+    - The value MUST be a valid HTTP(S) URI or URN, with the scheme (`http`, `https` or `urn`) written in lower case. The schema rejects other URI schemes and upper-case forms such as `URN:` or `HTTP://`.
+    - The value SHOULD use one of the two canonical OGC forms — both are accepted and equivalent:
+        - **HTTP URI**: `http://www.opengis.net/def/crs/{authority}/{version}/{code}`
+            - `http://www.opengis.net/def/crs/EPSG/0/4326` for WGS 84 with latitude/longitude order.
+            - `http://www.opengis.net/def/crs/OGC/1.3/CRS84` for WGS 84 with longitude/latitude order.
+        - **URN**: `urn:ogc:def:crs:{authority}:{version}:{code}`
+            - `urn:ogc:def:crs:EPSG::4326` for WGS 84 with latitude/longitude order.
+            - `urn:ogc:def:crs:OGC:1.3:CRS84` for WGS 84 with longitude/latitude order.
 
-    See [CRS Identifiers: URIs and URNs](../appendices/srs.md#crs-identifiers-uris-and-urns) for the full pattern definitions and a shorthand-to-canonical mapping table.
+        See [CRS Identifiers: URIs and URNs](../appendices/srs.md#crs-identifiers-uris-and-urns) for the full pattern definitions and a shorthand-to-canonical mapping table.
+
+    - Any other HTTP(S) URI or URN is valid when it identifies a published definition of the reference system, so that a consumer can find out what the coordinates mean. That definition SHOULD be [WKT2](https://docs.ogc.org/is/18-010r7/18-010r7.html) (ISO 19162:2019, OGC 18-010r7) or [PROJJSON](https://proj.org/en/latest/specifications/projjson.html). See [Reference Systems Outside the OGC Registry](../appendices/srs.md#reference-systems-outside-the-ogc-registry).
 
 !!! note
-    Short codes like "EPSG:4326" are deprecated in favor of full URIs or URNs. More details on the deprecation can be found in the **Spatial Reference Systems** appendix: [Deprecation of legacy shorthand codes](../appendices/srs.md#deprecation-of-legacy-shorthand-codes).
+    Shorthand codes such as "EPSG:4326" are not valid `srs` values; the schema rejects them. See [Deprecation of legacy shorthand codes](../appendices/srs.md#deprecation-of-legacy-shorthand-codes).
 
 **`location_type`**
 
 - **Description**: A string that defines the format of the data contained in the `location` field. This acts as a schema identifier, informing the consumer how to parse the `location` data.
 - **Type**: `string`
 - **Constraints**:
-  - This field is **required**.
-  - The value MUST correspond to an identifier in the official Location Type Registry (e.g., `geojson-point`, `h3`, `coordinate-decimal+lon-lat`).
+    - This field is **required**.
+    - The value MUST be a type from the [Location Type Registry](location-types.md#location-type-registry) (e.g., `geojson-point`, `h3`, `coordinate-decimal+lon-lat`), or a custom type named `<namespace>.<type>.v<major>` whose published definition says how to read `location`. See [Extensibility and Versioning](location-types.md#extensibility-and-versioning).
 
 **`location`**
 
 - **Description**: The field containing the core spatial data. The structure of this field is determined by the value of `location_type`.
 - **Type**: `string | number[] | object`
 - **Constraints**:
-  - This field is **required**.
-  - The data structure MUST be valid according to the format specified by `location_type`. For example, if `location_type` is `geojson`, this field must contain a GeoJSON `Point`, `LineString`, or `Polygon` geometry object as defined in RFC 7946.
-  - Coordinate order comes from `location_type` for GeoJSON, `coordinate-decimal` and `scaledCoordinates` types, and from `srs` for `wkt`. See [Axis Order](location-types.md#axis-order).
+    - This field is **required**.
+    - The data structure MUST be valid according to the format specified by `location_type`. For example, if `location_type` is `geojson`, this field must contain a GeoJSON `Point`, `LineString`, or `Polygon` geometry object as defined in RFC 7946.
+    - Coordinate order comes from `location_type`, never from `srs`. See [Axis Order](location-types.md#axis-order).
 
 ### Schema Definitions
 
@@ -74,11 +77,10 @@ This schema can be used for programmatic validation of Location Protocol payload
     "srs": {
       "description": "The Spatial Reference System identifier. Accepts either the OGC HTTP URI form (e.g., 'http://www.opengis.net/def/crs/EPSG/0/4326') or the equivalent URN form (e.g., 'urn:ogc:def:crs:EPSG::4326').",
       "type": "string",
-      "format": "uri",
       "pattern": "^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])"
     },
     "location_type": {
-      "description": "The format of the 'location' field, from the Location Type Registry.",
+      "description": "The format of the 'location' field: a type from the Location Type Registry, or a custom type named <namespace>.<type>.v<major>.",
       "type": "string"
     },
     "location": {
@@ -113,13 +115,16 @@ graph TD
     C -- No --> Y[Fail: Missing Required Field];
     C -- Yes --> D{Is 'lp_version' format valid?};
     D -- No --> X[Fail: Invalid lp_version];
-    D -- Yes --> E{Is 'location' data valid for 'location_type'?};
+    D -- Yes --> S{Is 'srs' a URI or URN?};
+    S -- No --> U[Fail: Invalid srs];
+    S -- Yes --> E{Is 'location' data valid for 'location_type'?};
     E -- No --> W[Fail: Mismatched Location Data];
     E -- Yes --> V[Success: Base Fields Valid];
 
     subgraph Base Field Checks
         C
         D
+        S
     end
 
     subgraph Semantic Check

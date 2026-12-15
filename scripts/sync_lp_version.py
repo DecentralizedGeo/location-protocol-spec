@@ -4,18 +4,14 @@
 VERSION at the repository root is the single source of truth for the spec's
 version, and payloads written for this version of the spec carry the same
 value in ``lp_version``. This script writes that value everywhere the repo
-shows an example payload, and regenerates what depends on it:
+shows an example payload:
 
   - ``lp_version`` values in payload examples in README.md and
     docs/spec-page/ (JSON, TypeScript and Python forms, and the EAS
     ``SchemaEncoder`` row), plus "e.g." mentions on lines about lp_version;
-  - the ``examples`` of the lp_version definition in json-schema/schema.json;
-  - the payload in scripts/generate_encoding_example.py;
-  - test-vectors/encoding.json, via scripts/generate_test_vectors.py, which
-    reads VERSION itself;
-  - the CBOR hex, Base64url and SHA-256 of the worked example in
-    implementation/encoding.md and the encoded payloads in
-    implementation/examples.md, which change with lp_version.
+  - the ``examples`` of the lp_version definition in json-schema/schema.json,
+    and the schema's ``$id``, which names the release tag ``v<VERSION>`` so
+    that each released schema identifies itself by its version.
 
 Only values that look like a version (start with a digit) are rewritten, so
 deliberately invalid examples such as ``"lp_version": "v1"`` are left alone.
@@ -28,7 +24,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import re
 from pathlib import Path
@@ -37,10 +32,6 @@ from typing import Callable, Dict, List
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VERSION_FILE = REPO_ROOT / "VERSION"
 SCHEMA = REPO_ROOT / "json-schema" / "schema.json"
-VECTORS = REPO_ROOT / "test-vectors" / "encoding.json"
-ENCODING_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "encoding.md"
-EXAMPLES_DOC = REPO_ROOT / "docs" / "spec-page" / "implementation" / "examples.md"
-ENCODING_EXAMPLE_SCRIPT = REPO_ROOT / "scripts" / "generate_encoding_example.py"
 
 # A version-like value: starts with a digit, then anything up to the quote.
 VALUE = r'[0-9][^"\'\s]*'
@@ -57,13 +48,12 @@ EG_LINE_RE = re.compile(r"lp_version|specification version", re.IGNORECASE)
 SCHEMA_EXAMPLES_RE = re.compile(
     r'("lp_version":\s*\{[^{}]*?"examples":\s*\[)"(' + VALUE + r')"'
 )
-
-# Lines quoting the worked example's encodings in encoding.md (same shapes the
-# validator looks for), and the encoded payloads in examples.md.
-DOC_HEX_RE = re.compile(r"^a5[0-9a-f]+$")
-DOC_B64_RE = re.compile(r"^p[A-Za-z0-9_-]{30,}$")
-DOC_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-EXAMPLES_B64_RE = re.compile(r'"(pGNz[A-Za-z0-9_-]+)"')
+# The schema's "$id": the raw file at the release tag for this version.
+SCHEMA_ID_URL = (
+    "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/"
+    "refs/tags/v{version}/json-schema/schema.json"
+)
+SCHEMA_ID_RE = re.compile(r'("\$id":\s*)"[^"]*"')
 
 
 def read_version() -> str:
@@ -88,25 +78,12 @@ def rewrite_examples(text: str, version: str) -> str:
 
 
 def rewrite_schema(text: str, version: str) -> str:
-    return SCHEMA_EXAMPLES_RE.sub(lambda m: f'{m.group(1)}"{version}"', text)
-
-
-def load_generator():
-    path = REPO_ROOT / "scripts" / "generate_test_vectors.py"
-    spec = importlib.util.spec_from_file_location("generate_test_vectors", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def replace_lines(text: str, regex: re.Pattern, new: str, label: str) -> str:
-    lines = text.split("\n")
-    hits = [i for i, line in enumerate(lines) if regex.match(line.strip())]
-    if len(hits) != 1:
-        raise SystemExit(f"encoding.md: expected exactly one {label} line, found {len(hits)}.")
-    i = hits[0]
-    lines[i] = lines[i].replace(lines[i].strip(), new)
-    return "\n".join(lines)
+    text = SCHEMA_EXAMPLES_RE.sub(lambda m: f'{m.group(1)}"{version}"', text)
+    schema_id = SCHEMA_ID_URL.format(version=version)
+    text, count = SCHEMA_ID_RE.subn(lambda m: f'{m.group(1)}"{schema_id}"', text, count=1)
+    if count != 1:
+        raise SystemExit("schema.json: no \"$id\" found.")
+    return text
 
 
 def expected_files(version: str) -> Dict[Path, str]:
@@ -122,26 +99,6 @@ def expected_files(version: str) -> Dict[Path, str]:
     for path in [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs" / "spec-page").rglob("*.md"))]:
         apply(path, lambda t: rewrite_examples(t, version))
     apply(SCHEMA, lambda t: rewrite_schema(t, version))
-    apply(ENCODING_EXAMPLE_SCRIPT, lambda t: rewrite_examples(t, version))
-
-    generator = load_generator()
-    if generator.LP_VERSION != version:
-        raise SystemExit(
-            f"generate_test_vectors.py uses lp_version {generator.LP_VERSION!r}, not VERSION {version!r}."
-        )
-    document = generator.build_document(SCHEMA)
-    out[VECTORS] = generator.render(document)
-
-    by_id = {v["id"]: v for v in document["vectors"]}
-    worked = by_id["geojson-point-worked-example"]
-    apply(
-        ENCODING_DOC,
-        lambda t: replace_lines(t, DOC_HEX_RE, worked["cbor_hex"], "CBOR hex"),
-        lambda t: replace_lines(t, DOC_B64_RE, worked["base64url"], "Base64url"),
-        lambda t: replace_lines(t, DOC_SHA_RE, worked["sha256"], "SHA-256"),
-    )
-    minimal = by_id["coordinate-decimal-minimal"]["base64url"]
-    apply(EXAMPLES_DOC, lambda t: EXAMPLES_B64_RE.sub(f'"{minimal}"', t))
     return out
 
 

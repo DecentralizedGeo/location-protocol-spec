@@ -79,106 +79,23 @@ assert is_valid, "Payload should be valid"
 print(json.dumps(payload, indent=2))
 ```
 
-## Encoding and Decoding
-
-Location Protocol payloads are encoded for efficient and deterministic transport, especially for on-chain use. The standard encoding process is:
-
-1. Encode the payload as deterministic CBOR ([RFC 8949](https://www.rfc-editor.org/rfc/rfc8949#section-4.2)).
-2. Encode the CBOR bytes as unpadded Base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
-
-### JavaScript/TypeScript (Node.js)
-
-This example uses the `cbor-x` and built-in `Buffer` modules.
-
-```typescript
-import { encode, decode } from "cbor-x";
-
-// Payload from the previous example
-const payload = {
-  lp_version: "0.3.0",
-  srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
-  location_type: "coordinate-decimal+lon-lat",
-  location: [-74.006, 40.7128],
-};
-
-// 1. Encode payload to CBOR
-const cborData = encode(payload);
-
-// 2. Encode CBOR to Base64url
-const encodedPayload = Buffer.from(cborData).toString("base64url");
-console.log("Encoded Payload:", encodedPayload);
-
-// --- Decoding ---
-// 1. Decode Base64url to CBOR
-const decodedCbor = Buffer.from(encodedPayload, "base64url");
-
-// 2. Decode CBOR to JSON object
-const decodedPayload = decode(decodedCbor);
-console.log("Decoded Payload:", decodedPayload);
-
-// Assert that the round trip was successful
-console.assert(
-  JSON.stringify(payload) === JSON.stringify(decodedPayload),
-  "Decoded payload must match original"
-);
-```
-
-### Python
-
-This example uses the `cbor2` and `base64` libraries.
-
-```python
-import cbor2
-import base64
-import json
-
-payload = {
-    "lp_version": "0.3.0",
-    "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
-    "location_type": "coordinate-decimal+lon-lat",
-    "location": [-74.0060, 40.7128]
-}
-
-# 1. Encode payload to CBOR
-# Use canonical=True for deterministic output
-cbor_data = cbor2.dumps(payload, canonical=True)
-
-# 2. Encode CBOR to Base64url
-# Standard base64 uses '+' and '/', urlsafe uses '-' and '_'
-encoded_payload = base64.urlsafe_b64encode(cbor_data).rstrip(b'=').decode('utf-8')
-print(f"Encoded Payload: {encoded_payload}")
-
-
-# --- Decoding ---
-# 1. Decode Base64url to CBOR
-# Add padding back if it was stripped
-padding = '=' * (-len(encoded_payload) % 4)
-decoded_cbor = base64.urlsafe_b64decode(encoded_payload + padding)
-
-# 2. Decode CBOR to Python object
-decoded_payload = cbor2.loads(decoded_cbor)
-print(f"Decoded Payload: {decoded_payload}")
-
-# Assert that the round trip was successful
-assert payload == decoded_payload, "Decoded payload must match original"
-```
-
 ## Attestation Submission
 
-Once encoded, the payload can be submitted as an attestation. The Ethereum Attestation Service (EAS) is the reference implementation for this process.
+A validated payload can be submitted as an attestation. The Ethereum Attestation Service (EAS) is the reference implementation for this process.
 
 ### EAS SDK (JavaScript/TypeScript)
 
 The EAS SDK simplifies interaction with the EAS smart contracts. This example demonstrates creating an off-chain attestation, which is signed but not submitted on-chain. See [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations) for its structure and how to verify it.
 
-It uses the single-payload schema (`string locationPayload`), which is the alternative to the field-level [reference schema](../appendices/eas-integration.md#schema-registration). The Solidity example below uses the same single-payload form.
+It uses the field-level [reference schema](../appendices/eas-integration.md#schema-registration). `SchemaEncoder` matches values to schema fields by position, so they are passed in the order of the schema string, and a `location` that is not a string is written as RFC 8785 canonical JSON.
 
 ```typescript
 import {
   EAS,
-  Offchain,
   SchemaEncoder,
+  ZERO_BYTES32,
 } from "@ethereum-attestation-service/eas-sdk";
+import canonicalize from "canonicalize"; // RFC 8785 (JCS)
 import { ethers } from "ethers";
 
 // --- Prerequisites ---
@@ -193,21 +110,33 @@ const provider = new ethers.JsonRpcProvider(
 const signer = new ethers.Wallet("YOUR_PRIVATE_KEY", provider);
 eas.connect(signer);
 
-// 3. Define the schema for the Location Protocol payload
-const schemaEncoder = new SchemaEncoder("string locationPayload");
+// 3. The registered reference schema. Values must follow this order.
+const schemaEncoder = new SchemaEncoder(
+  "string lp_version, string srs, string location_type, string location"
+);
 const schemaUID = "0x..."; // UID of your registered schema
 
 // --- Create Attestation ---
-async function createLocationAttestation(encodedPayload: string) {
+async function createLocationAttestation(payload: LocationPayload) {
   const offchain = await eas.getOffchain();
+
+  const location =
+    typeof payload.location === "string"
+      ? payload.location
+      : canonicalize(payload.location)!;
 
   const attestationData = {
     recipient: ethers.ZeroAddress, // Or a specific recipient
-    expirationTime: 0, // No expiration
-    revocable: true,
+    time: BigInt(Math.floor(Date.now() / 1000)), // Creation time, in seconds
+    expirationTime: 0n, // No expiration
+    revocable: true, // Only if the schema is revocable
+    refUID: ZERO_BYTES32, // No related attestation
     schema: schemaUID,
     data: schemaEncoder.encodeData([
-      { name: "locationPayload", value: encodedPayload, type: "string" },
+      { name: "lp_version", value: payload.lp_version, type: "string" },
+      { name: "srs", value: payload.srs, type: "string" },
+      { name: "location_type", value: payload.location_type, type: "string" },
+      { name: "location", value: location, type: "string" },
     ]),
   };
 
@@ -219,7 +148,7 @@ async function createLocationAttestation(encodedPayload: string) {
     console.log("Signed Off-chain Attestation:", signedOffchainAttestation);
 
     // This signed attestation can now be shared or stored.
-    // To make it publicly available, you can submit its hash to a timestamping service or an on-chain registry.
+    // For an independent record of when it existed, timestamp its UID on-chain with the EAS contract.
 
     return signedOffchainAttestation;
   } catch (error) {
@@ -227,10 +156,13 @@ async function createLocationAttestation(encodedPayload: string) {
   }
 }
 
-// Encoded payload from the previous step
-const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
-createLocationAttestation(encodedPayload);
+// Payload from the first example (LocationPayload is defined there)
+createLocationAttestation({
+  lp_version: "0.3.0",
+  srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+  location_type: "coordinate-decimal+lon-lat",
+  location: [-74.006, 40.7128],
+});
 ```
 
 ### Solidity Smart Contract
@@ -241,12 +173,12 @@ For use cases requiring on-chain logic, attestations can be created directly by 
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IEAS, AttestationRequest } from "@eas/contracts/IEAS.sol";
-import { ISchemaRegistry } from "@eas/contracts/ISchemaRegistry.sol";
+import { IEAS, AttestationRequest, AttestationRequestData } from "@ethereum-attestation-service/eas-contracts/contracts/IEAS.sol";
+import { EMPTY_UID, NO_EXPIRATION_TIME } from "@ethereum-attestation-service/eas-contracts/contracts/Common.sol";
 
 contract LocationAttestor {
-    IEAS private eas;
-    bytes32 private locationSchemaUID;
+    IEAS private immutable eas;
+    bytes32 private immutable locationSchemaUID;
 
     event LocationAttested(address indexed attester, bytes32 uid);
 
@@ -256,22 +188,36 @@ contract LocationAttestor {
     }
 
     /**
-     * @notice Creates an on-chain attestation with a Location Protocol payload.
+     * @notice Creates an on-chain attestation with a Location Protocol payload,
+     * using the reference schema
+     * "string lp_version, string srs, string location_type, string location".
+     * The attester recorded by EAS is this contract, not msg.sender.
      * @param recipient The address receiving the attestation.
-     * @param encodedPayload The Base64url encoded location payload.
+     * @param lpVersion The payload's lp_version.
+     * @param srs The payload's srs.
+     * @param locationType The payload's location_type.
+     * @param location The payload's location: RFC 8785 canonical JSON when
+     * the value is not a string.
      * @return uid The UID of the newly created attestation.
      */
-    function attestLocation(address recipient, string calldata encodedPayload) public returns (bytes32) {
-        // ABI-encode the payload string as required by the schema
-        bytes memory encodedData = abi.encode(encodedPayload);
+    function attestLocation(
+        address recipient,
+        string calldata lpVersion,
+        string calldata srs,
+        string calldata locationType,
+        string calldata location
+    ) public returns (bytes32) {
+        // ABI-encode the values in the order of the schema string. abi.encode
+        // does not check names, so a wrong order gives a wrong encoding.
+        bytes memory encodedData = abi.encode(lpVersion, srs, locationType, location);
 
         AttestationRequest memory request = AttestationRequest({
             schema: locationSchemaUID,
             data: AttestationRequestData({
                 recipient: recipient,
-                expirationTime: 0, // No expiration
-                revocable: true,
-                refUID: bytes32(0),
+                expirationTime: NO_EXPIRATION_TIME,
+                revocable: true, // Only if the schema is revocable
+                refUID: EMPTY_UID,
                 data: encodedData,
                 value: 0
             })
@@ -291,14 +237,13 @@ Verification ensures a payload is structurally valid and confirms its associated
 
 ### Local Payload Verification
 
-This is the most common pattern. After receiving an attestation, you decode the payload and validate it against the official Location Protocol JSON Schema.
+This is the most common pattern. After receiving an attestation, you decode its `data` with the schema string, rebuild the payload as described in [Schema Registration](../appendices/eas-integration.md#schema-registration), and validate it against the official Location Protocol JSON Schema. This checks the payload, not who signed it: check the signature or the on-chain record as well, as in [Verifying an Off-chain Attestation](../appendices/eas-integration.md#verifying-an-off-chain-attestation).
 
 #### JavaScript/TypeScript (using AJV)
 
 ```typescript
 import Ajv from "ajv";
-import { decode } from "cbor-x";
-import { Buffer } from "buffer";
+import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
 
 const ajv = new Ajv();
 
@@ -316,11 +261,50 @@ const locationProtocolSchema = {
 
 const validate = ajv.compile(locationProtocolSchema);
 
-function verifyPayload(encodedPayload: string): boolean {
+// The schema string the attestation's schema UID was registered with
+const schemaEncoder = new SchemaEncoder(
+  "string lp_version, string srs, string location_type, string location"
+);
+
+// Registered location types whose value is an array or an object, and is
+// therefore written to the schema as RFC 8785 JSON
+const JSON_LOCATION_TYPES = new Set([
+  "coordinate-decimal+lon-lat",
+  "coordinate-decimal+lat-lon",
+  "geojson",
+  "geojson-point",
+  "geojson-line",
+  "geojson-polygon",
+  "scaledCoordinates",
+]);
+
+function rebuildPayload(data: string): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  for (const item of schemaEncoder.decodeData(data)) {
+    const value = item.value.value;
+    // Keep every field: a zero value ("" or 0n) means the field has no value.
+    // uint256 fields, such as event_timestamp, decode as bigint; keep values
+    // above 2^53 - 1 as strings rather than rounding them.
+    payload[item.name] =
+      typeof value === "bigint"
+        ? value <= BigInt(Number.MAX_SAFE_INTEGER)
+          ? Number(value)
+          : value.toString()
+        : value;
+  }
+  if (
+    typeof payload.location === "string" &&
+    JSON_LOCATION_TYPES.has(payload.location_type as string)
+  ) {
+    payload.location = JSON.parse(payload.location);
+  }
+  return payload;
+}
+
+function verifyPayload(data: string): boolean {
   try {
-    // 1. Decode from Base64url to CBOR, then to a JS object
-    const decodedCbor = Buffer.from(encodedPayload, "base64url");
-    const payload = decode(decodedCbor);
+    // 1. Decode the attestation's data and rebuild the payload
+    const payload = rebuildPayload(data);
 
     // 2. Validate against the JSON schema
     const isValid = validate(payload);
@@ -337,10 +321,15 @@ function verifyPayload(encodedPayload: string): boolean {
   }
 }
 
-// Encoded payload from a trusted source
-const encodedPayload =
-  "pGNzcnN4LGh0dHA6Ly93d3cub3Blbmdpcy5uZXQvZGVmL2Nycy9PR0MvMS4zL0NSUzg0aGxvY2F0aW9ugvvAUoBiTdLxqvtARFs9B8hLXmpscF92ZXJzaW9uZTAuMy4wbWxvY2F0aW9uX3R5cGV4GmNvb3JkaW5hdGUtZGVjaW1hbCtsb24tbGF0";
-const isVerified = verifyPayload(encodedPayload);
+// The attestation's data: attestation.data on-chain, or sig.message.data in
+// an off-chain attestation. Here it is encoded locally for the example.
+const data = schemaEncoder.encodeData([
+  { name: "lp_version", value: "0.3.0", type: "string" },
+  { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
+  { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
+  { name: "location", value: "[-74.006,40.7128]", type: "string" },
+]);
+const isVerified = verifyPayload(data);
 console.assert(isVerified, "Payload verification should succeed");
 ```
 
@@ -354,42 +343,45 @@ Full on-chain payload validation is often too gas-intensive. Instead, smart cont
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IEAS } from "@eas/contracts/IEAS.sol";
+import { IEAS } from "@ethereum-attestation-service/eas-contracts/contracts/IEAS.sol";
+import { Attestation, EMPTY_UID, NO_EXPIRATION_TIME } from "@ethereum-attestation-service/eas-contracts/contracts/Common.sol";
 
 contract LocationVerifier {
-    IEAS private eas;
+    IEAS private immutable eas;
+    bytes32 private immutable locationSchemaUID;
 
-    constructor(address _easAddress) {
+    constructor(address _easAddress, bytes32 _schemaUID) {
         eas = IEAS(_easAddress);
+        locationSchemaUID = _schemaUID;
     }
 
     /**
-     * @notice Checks if an attestation with the given UID is valid on the EAS contract.
+     * @notice Checks that an attestation exists, uses the Location Protocol
+     * schema, and is neither revoked nor expired.
      * @param attestationUID The UID of the attestation to check.
-     * @return True if the attestation exists and has not been revoked.
      */
     function isAttestationValid(bytes32 attestationUID) public view returns (bool) {
-        // getAttestation will revert if the UID does not exist.
-        // We also check that the attestation has not been revoked.
-        try eas.getAttestation(attestationUID) returns (IEAS.Attestation memory att) {
-            return !att.revoked;
-        } catch {
-            return false;
-        }
+        // getAttestation does not revert for an unknown UID. It returns an
+        // empty attestation, whose uid is zero.
+        Attestation memory att = eas.getAttestation(attestationUID);
+        return _isValid(att);
     }
 
     /**
-     * @notice Checks that an attestation was made by a specific trusted attester.
+     * @notice Checks that an attestation is valid and was made by a trusted attester.
      * @param attestationUID The UID of the attestation.
      * @param trustedAttester The address of the attester to verify against.
-     * @return True if the attestation is valid and was made by the trusted attester.
      */
     function isAttestationFromTrustedSource(bytes32 attestationUID, address trustedAttester) public view returns (bool) {
-         try eas.getAttestation(attestationUID) returns (IEAS.Attestation memory att) {
-            return !att.revoked && att.attester == trustedAttester;
-        } catch {
-            return false;
-        }
+        Attestation memory att = eas.getAttestation(attestationUID);
+        return _isValid(att) && att.attester == trustedAttester;
+    }
+
+    function _isValid(Attestation memory att) private view returns (bool) {
+        return att.uid != EMPTY_UID
+            && att.schema == locationSchemaUID
+            && att.revocationTime == 0
+            && (att.expirationTime == NO_EXPIRATION_TIME || att.expirationTime > block.timestamp);
     }
 }
 ```
@@ -402,9 +394,8 @@ Following best practices ensures your implementation is secure, efficient, and i
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
 | **Payloads**     | Validate payloads against the JSON Schema before encoding and attesting.                                                        | Don't create attestations with unvalidated or malformed payloads.                                |
 |                  | Use CIDs (Content Identifiers) in the `media_data` field to reference large files stored on IPFS or other decentralized storage. | Don't embed large binary data (e.g., images, videos) directly into the payload.                  |
-| **Encoding**     | Use a library that supports canonical CBOR to ensure deterministic output.                                                      | Don't manually construct JSON strings, as this can lead to non-deterministic serialization.      |
+| **Encoding**     | Pass values to `SchemaEncoder` in the order of the schema string, and write a non-string `location` with an RFC 8785 library.   | Don't build the `location` string by hand or with a general-purpose JSON library.                |
 | **Attestations** | Prefer off-chain attestations for cost-effectiveness, especially for high-frequency data.                                       | Don't create on-chain attestations for every location update unless required for on-chain logic. |
-|                  | Pin the UID of the specific schema version you are targeting to avoid unexpected changes.                                       | Don't use a mutable schema tag (like `latest`) in a production environment.                      |
 | **Security**     | Securely manage the private keys used for signing attestations using hardware wallets or secure enclaves.                       | Don't hardcode private keys or expose them in client-side applications.                          |
 | **Verification** | Verify the attester's address against a list of trusted sources before accepting an attestation's claims.                       | Don't blindly trust any attestation found on-chain without verifying its origin and content.     |
 

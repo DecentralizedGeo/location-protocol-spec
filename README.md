@@ -72,7 +72,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 
 1. **Format Agnostic**: Works with GeoJSON, H3, WKT, coordinates, addresses, geohash—anything spatial
 2. **Implementation Agnostic**: Deploy on Ethereum, ATProto, IPFS, PostgreSQL, S3, anywhere
-3. **OGC Standards**: Uses official OGC URIs for coordinate systems (no more axis-order ambiguity)
+3. **OGC Standards**: Uses official OGC URIs for coordinate systems, and each location type fixes its own axis order
 4. **Optionally Verifiable**: Add cryptographic signatures when you need them, skip them when you don't
 5. **Minimalist Core**: Only 4 required fields; everything else is optional
 6. **Safely Extensible**: Add attributes, media, proofs without breaking parsers
@@ -93,6 +93,8 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
 **[🏗️ Implementation Guides](./docs/spec-page/appendices/)** — How to implement Location Protocol using EAS, ATProto, and other systems
 
 **[🗂️ Location Type Registry](./docs/spec-page/specification/location-types.md)** — Supported spatial data formats (GeoJSON, H3, coordinates, etc.)
+
+**[📝 Changelog](./CHANGELOG.md)** — What changed in each release, with migration notes for breaking changes
 
 ## Examples
 
@@ -127,7 +129,7 @@ Location Protocol defines **4 required fields** that wrap your spatial data:
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": { "type": "Point", "coordinates": [-103.771556, 44.967243] },
-  "attributes": "{\"species\": \"Pinus ponderosa\", \"height_m\": 18.2, \"dbh_cm\": 45.3}",
+  "attributes": "{\"dbh_cm\":45.3,\"height_m\":18.2,\"species\":\"Pinus ponderosa\"}",
   "attributes_schema": "json:inline:eyJ0eXBlIjoib2JqZWN0In0="
 }
 ```
@@ -136,7 +138,7 @@ Four required fields. Infinite extensions. Works everywhere.
 
 ## Get Started
 
-- **Read the spec**: [docs.astral.global/location-protocol](https://docs.astral.global/location-protocol)
+- **Read the spec**: [spec.decentralizedgeo.org](https://spec.decentralizedgeo.org/)
 - **Implement it**: See [EAS Integration Guide](./docs/spec-page/appendices/eas-integration.md)
 - **Contribute**: Open an issue or PR with proposed extensions or implementations
 - **Join the discussion**: [GitHub Discussions](https://github.com/DecentralizedGeo/location-protocol-spec/discussions)

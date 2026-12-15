@@ -30,6 +30,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The schema's $id names the tag v<VERSION>, so a release tag must be
+      # exactly v<VERSION> for the VERSION file it was cut from.
+      - name: Check the tag matches VERSION
+        run: |
+          if [ -f VERSION ] && [ "$GITHUB_REF_NAME" != "v$(tr -d '[:space:]' < VERSION)" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)."
+            exit 1
+          fi
+
       - name: Fetch gh-pages branch
         run: git fetch origin gh-pages:gh-pages || echo "gh-pages does not exist yet"
 
@@ -41,6 +50,17 @@ jobs:
         run: |
           pip install poetry
           poetry install --no-interaction --no-ansi
+
+      # The same checks as CI, so a tag that skipped a pull request cannot
+      # publish a schema or examples that are out of step. Tags cut before the
+      # VERSION file existed have no such scripts.
+      - name: Check schema and examples
+        if: hashFiles('VERSION') != ''
+        run: |
+          poetry run python scripts/verify_json_schema.py
+          poetry run python scripts/validate_doc_examples.py
+          poetry run python scripts/validate_schema_cases.py
+          poetry run python scripts/sync_lp_version.py --check
 
       - name: Configure git author
         run: |
