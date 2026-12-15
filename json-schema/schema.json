@@ -72,21 +72,21 @@
     {
       "properties": {
         "location_type": { "const": "geojson-point" },
-        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "properties": { "type": { "const": "Point" } }, "required": ["type"] } ] }
+        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "type": "object", "properties": { "type": { "const": "Point" } }, "required": ["type"] } ] }
       },
       "required": ["location_type", "location"]
     },
     {
       "properties": {
         "location_type": { "const": "geojson-line" },
-        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "properties": { "type": { "const": "LineString" } }, "required": ["type"] } ] }
+        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "type": "object", "properties": { "type": { "const": "LineString" } }, "required": ["type"] } ] }
       },
       "required": ["location_type", "location"]
     },
     {
       "properties": {
         "location_type": { "const": "geojson-polygon" },
-        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "properties": { "type": { "const": "Polygon" } }, "required": ["type"] } ] }
+        "location": { "allOf": [ { "$ref": "#/definitions/locationGeoJSON" }, { "type": "object", "properties": { "type": { "const": "Polygon" } }, "required": ["type"] } ] }
       },
       "required": ["location_type", "location"]
     },
