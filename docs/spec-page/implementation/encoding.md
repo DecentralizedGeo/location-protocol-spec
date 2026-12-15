@@ -27,18 +27,14 @@ The Location Protocol does not define a mandatory maximum payload size. However,
 
 ### Encoding Procedures
 
-The encoding process transforms the logical JSON payload into a verifiable, transport-safe format. This is achieved through a multi-step pipeline.
+The encoding process turns the logical JSON payload into canonical bytes, a payload hash and a transport-safe string. Step 2 is separate: it applies only where a JSON string is derived from the payload.
 
 ```mermaid
 graph TD
-    A[1: Construct JSON Payload] --> B[2: Canonical JSON String<br/>for JSON-string contexts];
-    A --> C[3: Encode to Deterministic CBOR];
+    A[1: Construct JSON Payload] --> C[3: Encode to Deterministic CBOR];
     C --> D[4: Encode to Base64url];
-    subgraph For EAS Attestations
-        E[5: EAS Schema Encode];
-    end
-    B -.-> E;
-    D -.-> E;
+    C --> H[Payload hash: SHA-256];
+    A -.-> B[2: Canonical JSON String<br/>EAS location field only];
 ```
 
 1. **Construct JSON Payload**: Create the Location Payload as a standard JSON object according to the protocol's data model specification.
@@ -49,7 +45,8 @@ graph TD
 
 3. **Encode to Deterministic CBOR**: Encode the payload data item (the JSON object, as a CBOR map) into a binary format using the Concise Binary Object Representation (CBOR), following the Core Deterministic Encoding Requirements of [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949#section-4.2). Implementations must use a deterministic encoding to ensure a single, valid encoding for any given data item. Numbers follow the [whole-number rule](#serialization-requirements) above: whole numbers of magnitude at most 2<sup>53</sup> − 1 are integers, and other numbers use the shortest float width (half, single or double) that represents them exactly. Do not CBOR-encode the JSON text from step 2, which would produce a CBOR text string rather than a map.
 4. **Encode to Base64url**: The resulting binary CBOR data is encoded into a Base64url string without padding, as defined in [RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5). This step ensures the binary data can be safely transmitted within text-based formats like JSON or URLs. It is a transport encoding only: the hash is computed over the CBOR bytes, not over the Base64url string.
-5. **EAS Schema Encoding**: When creating an on-chain attestation with the Ethereum Attestation Service (EAS), the payload data must be further encoded to match the registered EAS schema. The EAS SDK's `SchemaEncoder` packs the payload fields according to their defined types (e.g., `string`, `bytes32`, `uint256`), producing a final `bytes` object for the attestation's `data` field.
+
+**EAS attestations** do not use steps 3 and 4. In the field-level schema, the EAS SDK's `SchemaEncoder` ABI-encodes each payload field as its own schema field, with the `location` value from step 2. `SchemaEncoder` matches values to schema fields by position, so they MUST be passed in the order of the registered schema string. The single-payload schema instead carries the string from step 4. See [EAS Integration](../appendices/eas-integration.md).
 
 ### Verification Procedures
 

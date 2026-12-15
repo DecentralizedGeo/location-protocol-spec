@@ -388,7 +388,7 @@ To manage costs for large data payloads, such as high-resolution images or video
 
 - **Invalid SchemaUID**: Ensure the `schemaUID` exists on the target network and corresponds to the schema string you are using for encoding.
 - **Transaction Reverted**: This can happen due to insufficient gas, an incorrect signer, or mismatched data (e.g., a revocable attestation under a non-revocable schema). Check the transaction details on a block explorer for more information.
-- **Encoding/Decoding Mismatch**: Verify that the data types and field names in your payload object exactly match the schema string used by the `SchemaEncoder`. Any discrepancy will lead to errors.
+- **Encoding/Decoding Mismatch**: Verify that the field names, data types and order of the values you pass to the `SchemaEncoder` exactly match the schema string. `SchemaEncoder` matches values by position, so values out of order cause errors or a wrong encoding.
 
 ---
 

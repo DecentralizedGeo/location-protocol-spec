@@ -63,6 +63,7 @@ Payloads, encoders, parsers and EAS integrations written for 0.2.0 need the chan
 - The JavaScript encoding example uses `cborg` 7.0.0 or later with `rfc8949EncodeOptions`, and its round-trip check compares values, not key order. The `cbor-x` defaults it used did not sort map keys, so its output was not deterministic.
 - The Solidity examples compile against the EAS contracts (solc 0.8.28, `eas-contracts` 1.9.0). The verifier no longer accepts an unknown UID, and it checks the schema, revocation and expiry.
 - The EAS SDK example passes `time` and `refUID`, which `signOffchainAttestation` requires.
+- The encoding procedures no longer route the payload pipeline into EAS schema encoding. EAS attestations do not use the CBOR or Base64url steps, and the field-level schema's values MUST be passed to `SchemaEncoder` in the order of the registered schema string.
 - The EAS troubleshooting text had the revocable rule backwards: EAS rejects a revocable attestation under a non-revocable schema.
 
 ## [0.2.0] - 2026-12-13
