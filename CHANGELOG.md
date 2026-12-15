@@ -4,7 +4,7 @@ All notable changes to the Location Protocol specification, its JSON Schema, and
 
 The version of the specification is in the [`VERSION`](VERSION) file, and payloads written for a version carry it in `lp_version`.
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-15
 
 ### Breaking
 
@@ -80,7 +80,7 @@ Release candidate for 0.2.0. See the [release](https://github.com/DecentralizedG
 
 First published version. See the [release](https://github.com/DecentralizedGeo/location-protocol-spec/releases/tag/0.1.0).
 
-[0.3.0]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.2.0...HEAD
+[0.3.0]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.2.0-rc.1...v0.2.0
 [0.2.0-rc.1]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/0.1.0...v0.2.0-rc.1
 [0.1.0]: https://github.com/DecentralizedGeo/location-protocol-spec/releases/tag/0.1.0
