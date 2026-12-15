@@ -371,6 +371,7 @@ PAYLOAD_MUST_ACCEPT += [
     ("wkt-point-z", {"srs": CRS84, "location_type": "wkt", "location": "POINT Z (-74.006 40.7128 10)"}),
     ("geojson-any-geometry", {"srs": CRS84, "location_type": "geojson",
                               "location": {"type": "Polygon", "coordinates": [[[-74.01, 40.7], [-73.9, 40.7], [-73.9, 40.8], [-74.01, 40.7]]]}}),
+    ("extensions-empty-object", {"srs": CRS84, "location_type": "coordinate-decimal+lon-lat", "location": [-74.006, 40.7128], "extensions": {}}),
     ("custom-location-type", {"srs": CRS84, "location_type": "community.what3words.v1", "location": "filled.count.soap"}),
 ]
 

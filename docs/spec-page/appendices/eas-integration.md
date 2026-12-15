@@ -86,15 +86,17 @@ const extendedSchemaString =
 
 A schema field for a base or composable field MUST use the payload field's name and the type listed for it: `uint256` for `event_timestamp`, `string` for every other field. Any other schema field is the application's own, and readers keep it as decoded.
 
-ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`. Writers SHOULD include in their schema only the optional fields they use. Where a field applies but has no value, they SHOULD write an explicit value that their application defines rather than an empty one.
+ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`, and `"{}"` for `extensions`, whose value is a JSON object. Writers SHOULD include in their schema only the optional fields they use. Where a field applies but has no value, they SHOULD write an explicit value that their application defines rather than an empty one.
 
 Readers MUST keep every field they decode, including fields the Location Protocol does not define. A zero value (`""` or `0`) means the field has no value; for rules that apply when a field is provided, such as validating `attributes` against `attributes_schema`, a field with no value counts as not provided.
 
-A payload value that is an array or an object is written to a `string` schema field as RFC 8785 JSON, as described for `location` above, and readers parse it back. This covers `location` for the array and object location types, and `extensions` or the deprecated `proof` when a schema includes them.
+A payload value that is an array or an object is written to a `string` schema field as RFC 8785 JSON, as described for `location` above, and readers parse it back. This covers `location` for the array and object location types, and `extensions` when a schema includes it. Readers MUST treat `""` in `extensions` as `{}`.
+
+An EAS schema MUST NOT include the deprecated `proof` field. Writers map a payload's `proof` to `stamp_type` and `stamp` before encoding (`proof.stamp_types` to `stamp_type`, `proof.stamps` to `stamp`).
 
 Writers MUST pass every other value as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value, converting a whole-number float such as `1732552800.0`. In particular, they MUST NOT trim or normalize a string, and they SHOULD NOT write strings with leading or trailing whitespace in the first place. Strings MUST be valid Unicode, because ABI encoding writes them as UTF-8. An attestation records only the fields its schema includes: a payload field the schema leaves out is not carried or signed.
 
-To rebuild the payload from an attestation, readers decode `data` with the schema string, parse `extensions` and `proof` as JSON, and parse `location` as JSON when the location type's value is an array or an object: the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`. For the other registered types, `location` is used as it is. A [custom location type](../specification/location-types.md)'s definition says which applies; a reader that doesn't know a custom location type keeps `location` as the decoded string.
+To rebuild the payload from an attestation, readers decode `data` with the schema string, parse `extensions` as JSON, and parse `location` as JSON when the location type's value is an array or an object: the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`. For the other registered types, `location` is used as it is. A [custom location type](../specification/location-types.md)'s definition says which applies; a reader that doesn't know a custom location type keeps `location` as the decoded string.
 
 **2. Register the Schema**
 
