@@ -12,7 +12,7 @@
       
       
       
-        <link rel="canonical" href="https://docs.astral.global/location-protocol/draft/specification/composable-fields/">
+        <link rel="canonical" href="https://spec.decentralizedgeo.org/draft/specification/composable-fields/">
       
       
       
@@ -856,33 +856,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../implementation/encoding/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Encoding
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../implementation/workflow/" class="md-nav__link">
         
   
@@ -1366,17 +1339,19 @@
 <ul>
 <li><strong>Type</strong>: <code>integer</code></li>
 <li><strong>Description</strong>: A Unix timestamp (seconds since epoch) representing when the reported event occurred, which may differ from when the record was created. This field allows for the reporting of historical location data.</li>
-<li><strong>Constraints</strong>: Must be a positive integer.</li>
+<li><strong>Constraints</strong>: Must be a non-negative integer.</li>
 </ul>
 <hr />
 <h4 id="media_data"><code>media_data</code></h4>
 <ul>
 <li><strong>Type</strong>: <code>string</code></li>
 <li><strong>Description</strong>: Contains data or a reference to an external media object, such as a photo, video, or audio recording, that provides evidence or context for the location record. To manage payload size and on-chain costs, it is strongly recommended to use a Content Identifier (CID) from a decentralized storage network like IPFS instead of embedding large media files directly. Using a CID allows for efficient, verifiable, and decentralized handling of large media files.</li>
-<li><strong>Constraints</strong>:</li>
+<li><strong>Constraints</strong>:<ul>
 <li>When using a CID, the string should follow the standard CID format.</li>
 <li>For direct embedding of small files, Base64 encoding is recommended.</li>
 <li>Implementations should define and enforce reasonable size limits to maintain performance.</li>
+</ul>
+</li>
 </ul>
 <hr />
 <h4 id="media_type"><code>media_type</code></h4>
@@ -1390,31 +1365,42 @@
 <ul>
 <li><strong>Type</strong>: <code>string</code></li>
 <li><strong>Description</strong>: A JSON-encoded string containing structured metadata about the location as key-value pairs, or a CID/URI reference resolving to such data. This field enables rich, domain-specific attributes to be attached to location records (e.g., field observations, environmental monitoring data, logistics metadata). The term "attributes" aligns with GIS conventions where features have associated attribute tables.</li>
-<li><strong>Constraints</strong>:</li>
+<li><strong>Constraints</strong>:<ul>
 <li>When present, the value SHOULD be valid JSON or a valid CID/URI.</li>
+<li>A writer that turns an object into the <code>attributes</code> string SHOULD write it in the canonical form of <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a> (JCS), so that the same data gives the same string. Writers and parsers carry the string unchanged. A parser that validates it against <code>attributes_schema</code> parses it only for that check.</li>
 <li>If <code>attributes_schema</code> is provided, the attributes MUST validate against that schema.</li>
 <li>Parsers MAY skip validation if they don't support the referenced schema system.</li>
-<li><strong>Examples</strong>:</li>
-<li><code>"{\"species\": \"Quercus alba\", \"height_m\": 12.5}"</code></li>
+</ul>
+</li>
+<li><strong>Examples</strong>:<ul>
+<li><code>"{\"height_m\":12.5,\"species\":\"Quercus alba\"}"</code></li>
 <li><code>"bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"</code></li>
+</ul>
+</li>
 </ul>
 <hr />
 <h4 id="attributes_schema"><code>attributes_schema</code></h4>
 <ul>
 <li><strong>Type</strong>: <code>string</code></li>
 <li><strong>Description</strong>: A reference to the schema that defines the structure and validation rules for the <code>attributes</code> field. This field uses prefix notation to indicate the schema system: <code>{system}:{namespace}:{identifier}</code>.</li>
-<li><strong>Supported formats</strong>:</li>
+<li><strong>Supported formats</strong>:<ul>
 <li><code>json:inline:{base64}</code> - Inline JSON Schema, base64 encoded</li>
 <li><code>ipfs:cid:{cid}</code> - IPFS-hosted schema document</li>
 <li><code>eas:{chain}:{uid}</code> - EAS schema UID (e.g., <code>eas:base:0xabc123...</code>)</li>
 <li><code>atproto:lexicon:{nsid}</code> - ATProto lexicon (e.g., <code>atproto:lexicon:app.bsky.feed.post</code>)</li>
-<li><strong>Constraints</strong>:</li>
+</ul>
+</li>
+<li><strong>Constraints</strong>:<ul>
 <li>This field is only meaningful when <code>attributes</code> is also present.</li>
 <li>Parsers SHOULD emit warnings (not errors) if validation fails or the schema system is unsupported.</li>
-<li><strong>Examples</strong>:</li>
+</ul>
+</li>
+<li><strong>Examples</strong>:<ul>
 <li><code>"json:inline:eyJ0eXBlIjoib2JqZWN0In0="</code></li>
 <li><code>"ipfs:cid:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"</code></li>
 <li><code>"eas:base:0xabc123..."</code></li>
+</ul>
+</li>
 </ul>
 <h3 id="schema-definitions">Schema Definitions</h3>
 <p>The following snippets define the schema for the optional composable fields.</p>
@@ -1423,7 +1409,7 @@
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"event_timestamp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integer"</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Unix timestamp of the event time."</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">"exclusiveMinimum"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">"minimum"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="p">},</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">"media_data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
@@ -1443,19 +1429,17 @@
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="p">},</span>
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="nt">"stamp_type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Identifier for the proof mechanism that produced the stamp."</span><span class="p">,</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="nt">"minLength"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">  </span><span class="nt">"stamp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."</span><span class="p">,</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span><span class="nt">"minLength"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="p">}</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Identifier for the proof mechanism that produced the stamp."</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">  </span><span class="nt">"stamp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="proof-extension-framework">Proof Extension Framework</h3>
-<p>The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, <code>stamp_type</code> and <code>stamp</code>. A <strong>stamp</strong> is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the base record signature.</p>
-<p>A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them.</p>
+<p>The Location Protocol supports custom, verifiable proof mechanisms through two top-level composable fields, <code>stamp_type</code> and <code>stamp</code>. A <strong>stamp</strong> is one unit of location evidence produced by a single proof mechanism (for example, one device's signed sensor reading or one proof bundle). This allows for domain-specific verification methods beyond the signature on the record itself, when it has one.</p>
+<p>A payload carries at most one stamp. Combining several stamps to evaluate a single location claim happens at the evaluation layer, not inside one payload: each stamp is recorded in its own payload, and an evaluator gathers them. How a stamp's payload refers to the claim it supports, for example with an EAS <code>refUID</code>, is left to the application.</p>
 <p>The two fields are flat rather than grouped under a parent object. Attestation layers such as EAS have no nested objects, so a group would have to be serialized into one opaque string. That repeats key names in every record and hides the values from indexers. As flat fields, each value stays directly readable.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1466,29 +1450,32 @@
 <ul>
 <li><strong>Type</strong>: <code>string</code></li>
 <li><strong>Description</strong>: An identifier for the proof mechanism that produced the <code>stamp</code>. This string signals to verifiers which validation logic to apply to the <code>stamp</code>. Examples might include <code>proofmode</code>, <code>signed_sensor_reading.v1</code>, or <code>hardware_attestation.tpm.v2</code>.</li>
-<li><strong>Constraints</strong>:</li>
-<li>When <code>stamp_type</code> is present, <code>stamp</code> MUST also be present.</li>
+<li><strong>Constraints</strong>:<ul>
 <li>The value SHOULD be a stable identifier for the proof mechanism, and SHOULD include a version once the mechanism defines one (e.g., <code>&lt;mechanism&gt;.v&lt;major&gt;</code>).</li>
+<li>Whoever defines a stamp type MUST publish what its <code>stamp</code> holds and how to verify it, because the <code>stamp_type</code> is what tells a verifier which validation logic to apply.</li>
 <li>A registry of stamp types is pending (see <a href="#extension-registration-and-discovery">Extension Registration and Discovery</a>). Until it exists, implementers SHOULD use the identifier the mechanism's own verifier or plugin publishes.</li>
+</ul>
+</li>
 </ul>
 <hr />
 <h4 id="stamp"><code>stamp</code></h4>
 <ul>
 <li><strong>Type</strong>: <code>string</code></li>
 <li><strong>Description</strong>: The evidence for the location claim, as defined by <code>stamp_type</code>. It may hold the stamp data itself (typically Base64 encoded), or a reference to it, such as a Content Identifier (CID) or URI that resolves to the stamp data or proof bundle. This could contain cryptographic signatures, sensor data, or other evidence that can be independently verified according to the stamp type's rules.</li>
-<li><strong>Constraints</strong>:</li>
-<li>When <code>stamp</code> is present, <code>stamp_type</code> MUST also be present.</li>
+<li><strong>Constraints</strong>:<ul>
 <li>The <code>stamp_type</code> defines what <code>stamp</code> holds: the evidence itself, a reference to it, or either form.</li>
 <li>A reference SHOULD be a CID or a URI, so that consumers can recognize it as a reference without knowing the stamp type.</li>
 <li>The value, or the data it references, MUST conform to the schema and validation rules defined by its <code>stamp_type</code>.</li>
 <li>To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for <code>media_data</code>.</li>
+</ul>
+</li>
 </ul>
 <hr />
 <h4 id="migrating-from-proof">Migrating from <code>proof</code></h4>
 <p>Earlier versions of this specification grouped these fields under a <code>proof</code> object, as <code>proof.stamp_types</code> and <code>proof.stamps</code>. That object is <strong>deprecated</strong>:</p>
 <ul>
 <li><code>proof.stamp_types</code> maps to <code>stamp_type</code>, and <code>proof.stamps</code> maps to <code>stamp</code>.</li>
-<li>The schema accepts <code>proof</code> until the next MAJOR version. New payloads SHOULD NOT include it.</li>
+<li>The schema accepts <code>proof</code> in every 0.x version of this specification, and version 1.0.0 removes it. New payloads SHOULD NOT include it.</li>
 <li>Parsers that find <code>proof</code> SHOULD read it as the equivalent flat fields and report a warning. If a payload carries both, the flat fields take precedence.</li>
 </ul>
 <h3 id="usage-patterns">Usage Patterns</h3>
@@ -1513,7 +1500,7 @@ This example shows field observation data with an inline JSON schema reference.<
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Point"</span><span class="p">,</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"species\": \"Pinus ponderosa\", \"height_m\": 18.2, \"dbh_cm\": 45.3}"</span><span class="p">,</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\"dbh_cm\":45.3,\"height_m\":18.2,\"species\":\"Pinus ponderosa\"}"</span><span class="p">,</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">"attributes_schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"json:inline:eyJ0eXBlIjoib2JqZWN0IiwicHJvcGVydGllcyI6eyJzcGVjaWVzIjp7InR5cGUiOiJzdHJpbmcifSwiaGVpZ2h0X20iOnsidHlwZSI6Im51bWJlciJ9fX0="</span>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
 </span></code></pre></div>

@@ -12,7 +12,7 @@
       
       
       
-        <link rel="canonical" href="https://docs.astral.global/location-protocol/draft/introduction/overview/">
+        <link rel="canonical" href="https://spec.decentralizedgeo.org/draft/introduction/overview/">
       
       
       
@@ -734,33 +734,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../implementation/encoding/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Encoding
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../implementation/workflow/" class="md-nav__link">
         
   
@@ -1136,7 +1109,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Durable</strong></td>
-<td style="text-align: left;">Records carry cryptographic guarantees. Hashes ensure data integrity, digital signatures provide non-repudiation, and versioning ensures long-term interoperability. Records can be stored on permanent ledgers like blockchains or other durable storage systems.</td>
+<td style="text-align: left;">Records carry cryptographic guarantees. Digital signatures and attestations ensure data integrity and provide non-repudiation, and versioning ensures long-term interoperability. Records can be stored on permanent ledgers like blockchains or other durable storage systems.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Opt-in</strong></td>
@@ -1163,13 +1136,13 @@
   end
   B --&gt; E[Location Protocol Payload]
   D --&gt; E
-  E --&gt; F[EAS / Signature Service]
+  E --&gt; F[EAS: on-chain or off-chain]
   F --&gt; G["Storage Layer(Blockchain IPFS Database)"]
   G --&gt; H["Verifiers &amp; Consumers(DApps, Notebooks, GIS)"]</code></pre>
 <ul>
 <li><strong>Client Layer</strong>: Developers use SDKs or libraries to encode/decode LP payloads within Web3 or GIS applications.</li>
-<li><strong>LP Encoder/Parser</strong>: Enforces schema compliance and serializes to canonical CBOR.</li>
-<li><strong>EAS/Signature Service</strong>: Signs payloads on-chain or off-chain, attaching metadata (author, timestamp, schema UID).</li>
+<li><strong>LP Encoder/Parser</strong>: Enforces schema compliance and maps payload fields to the attestation schema, such as the EAS schema fields.</li>
+<li><strong>EAS</strong>: Records payloads as attestations, on-chain or off-chain, with metadata (attester, time, schema UID).</li>
 <li><strong>Storage Layer</strong>: Stores attestations in blockchains, IPFS, or traditional databases for durability and accessibility.</li>
 <li><strong>Verifiers &amp; Consumers</strong>: Any system can fetch, verify signatures, and interpret spatial data for downstream use.</li>
 </ul>

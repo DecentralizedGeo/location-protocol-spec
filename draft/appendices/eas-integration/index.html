@@ -12,7 +12,7 @@
       
       
       
-        <link rel="canonical" href="https://docs.astral.global/location-protocol/draft/appendices/eas-integration/">
+        <link rel="canonical" href="https://spec.decentralizedgeo.org/draft/appendices/eas-integration/">
       
       
       
@@ -639,33 +639,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../implementation/encoding/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Encoding
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../implementation/workflow/" class="md-nav__link">
         
   
@@ -896,6 +869,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Attestation Creation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-an-attestation-covers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What an Attestation Covers
       </span>
     </span>
   </a>
@@ -1166,6 +1150,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#what-an-attestation-covers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What an Attestation Covers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#attestation-verification" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1422,7 +1417,7 @@
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nx">eas</span><span class="p">.</span><span class="nx">connect</span><span class="p">(</span><span class="nx">signer</span><span class="p">);</span>
 </span></code></pre></div>
 <h3 id="schema-registration">Schema Registration</h3>
-<p>An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases. An alternative single-payload schema is noted below.</p>
+<p>An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases.</p>
 <p>The reference schema is <strong>field-level</strong>: each base field, and each composable field an application uses, is its own schema field. Indexers and explorers can then read every value directly, without decoding the attestation first.</p>
 <p><strong>1. Define the Schema String</strong></p>
 <p>A schema is defined as a comma-separated string of <code>type name</code> pairs. The base schema for the Location Protocol is:</p>
@@ -1431,7 +1426,7 @@
 </span></code></pre></div>
 <ul>
 <li><code>lp_version</code> is the semantic version string (e.g., <code>"0.3.0"</code>), as required by the <a href="../../specification/data-model/">data model</a>.</li>
-<li><code>location</code> is the payload's <code>location</code> value. When it is not already a string, it is serialized as canonical JSON: keys sorted at every level and no insignificant whitespace, as in step 2 of the <a href="../../implementation/encoding/#encoding-procedures">encoding procedures</a>. For example, <code>"[-103.771556,44.967243]"</code> for <code>coordinate-decimal+lon-lat</code>, or <code>'{"coordinates":[-103.771556,44.967243],"type":"Point"}'</code> for <code>geojson-point</code>. The same value then produces the same on-chain string in every client.</li>
+<li><code>location</code> is the payload's <code>location</code> value. When the location type's value is an array or an object, writers MUST serialize it as JSON in the canonical form of the JSON Canonicalization Scheme (JCS, <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a>). For example, <code>"[-103.771556,44.967243]"</code> for <code>coordinate-decimal+lon-lat</code>, or <code>'{"coordinates":[-103.771556,44.967243],"type":"Point"}'</code> for <code>geojson-point</code>. JCS removes all insignificant whitespace, sorts object members by the UTF-16 code units of their names at every level, writes numbers as ECMAScript does (<code>-74.006</code>, not <code>-74.0060</code>; <code>1e-7</code>, not <code>1e-07</code>), and escapes only the characters that JSON requires, so the same value produces the same on-chain string in every conforming client. Sorting keys with a general-purpose JSON library is not enough: libraries differ in how they write numbers and in how they order non-ASCII keys. Use an RFC 8785 library, such as <code>canonicalize</code> for JavaScript.</li>
 </ul>
 <p>Composable fields are appended as additional fields with their <a href="../../specification/composable-fields/">defined types</a>. For example, a schema that records an event time, media, structured attributes, and a stamp:</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">extendedSchemaString</span><span class="w"> </span><span class="o">=</span>
@@ -1439,10 +1434,12 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="s2">"uint256 event_timestamp, string media_type, string media_data, "</span><span class="w"> </span><span class="o">+</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="s2">"string attributes, string stamp_type, string stamp"</span><span class="p">;</span>
 </span></code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">Alternative: single-payload schema</p>
-<p>An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register <code>"string locationPayload"</code>. Its value is the complete payload encoded per the <a href="../../implementation/encoding/">encoding guide</a>. The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.</p>
-</div>
+<p>A schema field for a base or composable field MUST use the payload field's name and the type listed for it: <code>uint256</code> for <code>event_timestamp</code>, <code>string</code> for every other field. Any other schema field is the application's own, and readers keep it as decoded.</p>
+<p>ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: <code>0</code> for a <code>uint256</code>, <code>""</code> for a <code>string</code>, and <code>"{}"</code> for <code>extensions</code>, whose value is a JSON object. Writers SHOULD include in their schema only the optional fields they use. Where a field applies but has no value, they SHOULD write an explicit value that their application defines rather than an empty one.</p>
+<p>Readers MUST keep every field they decode, including fields the Location Protocol does not define. A zero value (<code>""</code> or <code>0</code>) means the field has no value; for rules that apply when a field is provided, such as validating <code>attributes</code> against <code>attributes_schema</code>, a field with no value counts as not provided.</p>
+<p>A payload value that is an array or an object is written to a <code>string</code> schema field as RFC 8785 JSON, as described for <code>location</code> above, and readers parse it back. This covers <code>location</code> for the array and object location types, and <code>extensions</code> when a schema includes it. Readers MUST treat <code>""</code> in <code>extensions</code> as <code>{}</code>.</p>
+<p>Writers MUST pass every other value as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value, converting a whole-number float such as <code>1732552800.0</code>. In particular, they MUST NOT trim or normalize a string, and they SHOULD NOT write strings with leading or trailing whitespace in the first place. Strings MUST be valid Unicode, because ABI encoding writes them as UTF-8. An attestation records only the fields its schema includes: a payload field the schema leaves out is not carried or signed.</p>
+<p>To rebuild the payload from an attestation, readers decode <code>data</code> with the schema string, parse <code>extensions</code> as JSON, and parse <code>location</code> as JSON when the location type's value is an array or an object: the <code>coordinate-decimal</code> types, the <code>geojson</code> types and <code>scaledCoordinates</code>. For the other registered types, <code>location</code> is used as it is. A <a href="../../specification/location-types/">custom location type</a>'s definition says which applies; a reader that doesn't know a custom location type keeps <code>location</code> as the decoded string.</p>
 <p><strong>2. Register the Schema</strong></p>
 <p>Schemas must be registered with the <code>SchemaRegistry</code> contract on the desired network. This action costs gas and creates a unique identifier (<code>schemaUID</code>) for the schema string. Once registered, a schema can be used by anyone to create attestations.</p>
 <p>The following example demonstrates how to register a schema using the EAS SDK:</p>
@@ -1467,33 +1464,39 @@
 </span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="kd">const</span><span class="w"> </span><span class="nx">newSchemaUID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">transaction</span><span class="p">.</span><span class="nx">wait</span><span class="p">();</span>
 </span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"New Schema UID:"</span><span class="p">,</span><span class="w"> </span><span class="nx">newSchemaUID</span><span class="p">);</span>
 </span></code></pre></div>
-<p>After registration, the <code>schemaUID</code> can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. The <code>schemaUID</code> is derived from the schema string, the resolver address, and the revocable flag, so the same registration has the same UID on every network. If the schema is already registered on a network, reuse its UID; registering it again fails. Pin the <code>schemaUID</code> in your application (see <a href="#deployment-and-best-practices">Deployment and Best Practices</a>).</p>
+<p>After registration, the <code>schemaUID</code> can be used to create attestations. You can view registered schemas on an explorer like EASSCAN. The <code>schemaUID</code> is derived from the schema string, the resolver address, and the revocable flag, so the same registration has the same UID on every network. If the schema is already registered on a network, reuse its UID; registering it again fails.</p>
 <div class="admonition note">
-<p class="admonition-title">Legacy schema UID</p>
-<p>Earlier versions of this appendix used <code>"string srs, string location_type, string location, uint8 lp_version"</code>, cited with the schema UID <code>0xedd6b005e276227690314960c55a3dc6e088611a709b4fbb4d40c32980640b9a</code>. A <code>uint8</code> cannot hold the required semantic version string, so new integrations should not use that schema.</p>
+<p class="admonition-title">Field order is part of the schema</p>
+<p>The schema UID is computed from the schema string, so the same fields in a different order give a different UID. When you attest with an existing schema:</p>
+<ol>
+<li>Use its schema string exactly, with the fields in the same order.</li>
+<li>Pass the data values in that same order.</li>
+</ol>
 </div>
 <h3 id="attestation-creation">Attestation Creation</h3>
 <p>Creating an attestation involves preparing a data payload that matches a registered schema, encoding it, and submitting it to the EAS contract.</p>
 <p><strong>1. Prepare and Encode the Location Payload</strong></p>
 <p>The <code>SchemaEncoder</code> class is used to encode the structured payload data into a format that the EAS contract understands.</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">SchemaEncoder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@ethereum-attestation-service/eas-sdk"</span><span class="p">;</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">// 1. Define the data payload matching the schema</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kd">const</span><span class="w"> </span><span class="nx">locationPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"lp_version"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"0.3.0"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"srs"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"location_type"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"coordinate-decimal+lon-lat"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"location"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">JSON.stringify</span><span class="p">([</span><span class="o">-</span><span class="mf">103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]),</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">];</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1">// 2. Initialize the SchemaEncoder with the schema string</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="kd">const</span><span class="w"> </span><span class="nx">schemaEncoder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">SchemaEncoder</span><span class="p">(</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">  </span><span class="s2">"string lp_version, string srs, string location_type, string location"</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="p">);</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="c1">// 3. Encode the data</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="kd">const</span><span class="w"> </span><span class="nx">encodedData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">schemaEncoder</span><span class="p">.</span><span class="nx">encodeData</span><span class="p">(</span><span class="nx">locationPayload</span><span class="p">);</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">import</span><span class="w"> </span><span class="nx">canonicalize</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"canonicalize"</span><span class="p">;</span><span class="w"> </span><span class="c1">// RFC 8785 (JCS)</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1">// 1. Define the data payload matching the schema, in the schema string's order</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kd">const</span><span class="w"> </span><span class="nx">locationPayload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"lp_version"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"0.3.0"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"srs"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"location_type"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"coordinate-decimal+lon-lat"</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"location"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">canonicalize</span><span class="p">([</span><span class="o">-</span><span class="mf">103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">])</span><span class="o">!</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">];</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1">// 2. Initialize the SchemaEncoder with the schema string</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="kd">const</span><span class="w"> </span><span class="nx">schemaEncoder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">SchemaEncoder</span><span class="p">(</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">  </span><span class="s2">"string lp_version, string srs, string location_type, string location"</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="p">);</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="c1">// 3. Encode the data</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="kd">const</span><span class="w"> </span><span class="nx">encodedData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">schemaEncoder</span><span class="p">.</span><span class="nx">encodeData</span><span class="p">(</span><span class="nx">locationPayload</span><span class="p">);</span>
 </span></code></pre></div>
+<p><code>SchemaEncoder.encodeData</code> matches values to schema fields by position. It requires one value for each field, checks each value's name and type against the field in the same position, and ABI-encodes the values in that order; <code>decodeData</code> also decodes by position. Writers MUST therefore pass the values in the order of the registered schema string, which need not be the order of the payload's keys. Any other ABI encoder, such as Solidity's <code>abi.encode</code>, MUST encode the values in that order too. Such an encoder may not check names, so values out of order produce a wrong encoding rather than an error.</p>
 <p><strong>2. Submit the Attestation</strong></p>
 <p>With the encoded data and the <code>schemaUID</code>, you can create the attestation object and submit it using the <code>eas.attest</code> method. This creates an on-chain record and returns a unique <code>attestationUID</code> for the new attestation.</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1">// The schemaUID of the registered schema</span>
@@ -1503,8 +1506,8 @@
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nx">schema</span><span class="o">:</span><span class="w"> </span><span class="kt">schemaUID</span><span class="p">,</span>
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="nx">recipient</span><span class="o">:</span><span class="w"> </span><span class="s2">"0xFD50b031E778fAb33DfD2Fc3Ca66a1EeF0652165"</span><span class="p">,</span><span class="w"> </span><span class="c1">// The recipient of the attestation</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="nx">expirationTime</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="p">,</span><span class="w"> </span><span class="c1">// 0 for no expiration</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nx">revocable</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w"> </span><span class="c1">// Must match the schema's revocable status</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="nx">expirationTime</span><span class="o">:</span><span class="w"> </span><span class="kt">0n</span><span class="p">,</span><span class="w"> </span><span class="c1">// 0n for no expiration</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nx">revocable</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w"> </span><span class="c1">// true only if the schema is revocable</span>
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="kt">encodedData</span><span class="p">,</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="p">},</span>
 </span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">});</span>
@@ -1513,8 +1516,15 @@
 </span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
 </span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"New Attestation UID:"</span><span class="p">,</span><span class="w"> </span><span class="nx">newAttestationUID</span><span class="p">);</span>
 </span></code></pre></div>
+<h3 id="what-an-attestation-covers">What an Attestation Covers</h3>
+<p>An EAS attestation covers the payload's fields as the schema ABI-encodes them in <code>data</code>. The Location Protocol defines no other hash or signature over the payload.</p>
+<ul>
+<li><strong>Off-chain</strong>: the attester's EIP-712 signature covers the attestation message, which includes <code>data</code> (see <a href="#off-chain-attestations">Off-chain Attestations</a>).</li>
+<li><strong>On-chain</strong>: the EAS contract stores <code>data</code> with the attestation and records an attester, which may be an account or a contract. For <code>attest</code> and <code>multiAttest</code>, the attester is the caller. For <code>attestByDelegation</code> and <code>multiAttestByDelegation</code>, it is the account whose signature the contract checked; the signature itself is not stored. For an attestation made through <code>EIP712Proxy</code>, the contract records the proxy, and the proxy's <code>getAttester(uid)</code> returns the signer. A verifier reads the attestation from the contract instead of checking a signature.</li>
+</ul>
+<p>Either form shows which account made the record. It does not show who controls that account, or that the location claim is true (see <a href="#trust">Trust</a>).</p>
 <h3 id="attestation-verification">Attestation Verification</h3>
-<p>Attestations can be verified either on-chain using resolver contracts or off-chain using the EAS SDK. Off-chain verification is common for applications that do not require immediate on-chain logic.</p>
+<p>An on-chain attestation is verified by reading it from the EAS contract with <code>getAttestation</code>. Resolver contracts run when an attestation is made or revoked, not when it is verified. An off-chain attestation is verified as described in <a href="#verifying-an-off-chain-attestation">Verifying an Off-chain Attestation</a>.</p>
 <p><strong>1. Querying an Attestation</strong></p>
 <p>To verify an attestation, first retrieve it from the EAS contract using its <code>attestationUID</code>.</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">attestationUID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"YOUR_ATTESTATION_UID"</span><span class="p">;</span><span class="w"> </span><span class="c1">// The UID from the creation step</span>
@@ -1523,7 +1533,7 @@
 </span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">attestation</span><span class="p">);</span>
 </span></code></pre></div>
-<p>The returned object contains all properties of the attestation, including the <code>attester</code>, <code>schemaUID</code>, <code>recipient</code>, and the encoded <code>data</code> payload.</p>
+<p>The returned object contains all properties of the attestation, including the <code>attester</code>, <code>schema</code>, <code>recipient</code>, and the encoded <code>data</code> payload.</p>
 <p><strong>2. Verifying the Payload</strong></p>
 <p>After fetching the attestation, you can decode the <code>data</code> field to verify its contents. This involves ensuring the attestation uses the correct schema, was created by a trusted attester, and that the payload data is valid.</p>
 <div class="language-typescript highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1">// Assuming 'attestation' is the object fetched in the previous step</span>
@@ -1535,7 +1545,7 @@
 </span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1">// Further validation logic can be applied to the decoded data.</span>
 </span></code></pre></div>
 <h3 id="off-chain-attestations">Off-chain Attestations</h3>
-<p>An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. It is the signature layer referred to in <a href="../../implementation/encoding/#verification-procedures">Verification Procedures</a>.</p>
+<p>An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. Its signature is an EIP-712 signature over the attestation message (see <a href="#what-an-attestation-covers">What an Attestation Covers</a>).</p>
 <h4 id="structure">Structure</h4>
 <p>An off-chain attestation is <a href="https://eips.ethereum.org/EIPS/eip-712">EIP-712</a> typed data inside an EAS envelope. EIP-712 defines how <code>domain</code>, <code>primaryType</code>, <code>types</code> and <code>message</code> are hashed and signed, so any EIP-712 library can check the signature. EAS adds the rest: the <code>sig</code> wrapper, the <code>signature</code>, the <code>uid</code> and the <code>signer</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>{
@@ -1613,12 +1623,12 @@
 </tbody>
 </table>
 <p>Only the fields listed in <code>types</code> are signed. Verifiers MUST ignore any other field in <code>message</code>, such as the <code>nonce</code> that some EAS tools add.</p>
-<p><code>types</code> MAY also include <code>EIP712Domain</code>, but writers SHOULD leave it out, as EAS does: the EAS SDK compares <code>types</code> exactly with its own field lists and rejects an envelope that includes it. Verifiers MUST NOT require it, because EIP-712 already fixes the domain fields and their order.</p>
+<p><code>types</code> MAY also include <code>EIP712Domain</code>, but writers SHOULD leave it out, as EAS does: the EAS SDK compares <code>types</code> exactly with its own field lists and rejects an envelope that includes it. Verifiers MUST NOT require it, because EIP-712 already fixes the order and types of the domain fields it uses.</p>
 <h4 id="integer-fields-in-json">Integer Fields in JSON</h4>
 <p>EIP-712 defines how integers are signed, not how they are written in JSON, and EAS tools write both numbers and strings. This specification therefore sets the following rules:</p>
 <ul>
 <li>Writers SHOULD write <code>domain.chainId</code>, <code>message.time</code> and <code>message.expirationTime</code> as strings of decimal digits, such as <code>"11155111"</code>. They MUST NOT write any of them as a JSON number greater than 2<sup>53</sup> − 1, the largest integer that is interoperable under <a href="https://www.rfc-editor.org/rfc/rfc8259#section-6">RFC 8259 §6</a>.</li>
-<li>Writers MUST write <code>message.version</code> as a JSON number, such as <code>2</code>. It selects the envelope format, and EAS rejects an attestation whose <code>version</code> is a string.</li>
+<li>Writers MUST write <code>message.version</code> as a JSON number, such as <code>2</code>. It selects the envelope format.</li>
 <li>Verifiers MUST accept <code>chainId</code>, <code>time</code> and <code>expirationTime</code> as either a JSON number or a string of decimal digits, and MUST convert them to integers before any comparison, hashing or signature check.</li>
 </ul>
 <p>Both forms give the same signature and the same UID, because these are computed from the integer value, not from the JSON text.</p>
@@ -1638,7 +1648,8 @@
 </span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">    </span><span class="kt">uint32</span><span class="p">(</span><span class="m m-Decimal">0</span><span class="p">)</span>
 </span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="p">));</span>
 </span></code></pre></div>
-<p>Version 1 envelopes leave out <code>salt</code>, and legacy envelopes also leave out <code>version</code>. The EAS SDK implements this as <a href="https://github.com/ethereum-attestation-service/eas-sdk/blob/master/src/offchain/offchain.ts"><code>getOffchainUID</code></a>, using <code>solidityPackedKeccak256</code> from ethers.</p>
+<p>Version 1 envelopes leave out <code>salt</code>, and legacy envelopes also leave out <code>version</code>.</p>
+<p><code>schema</code> is hashed as the string is written, so <code>0xAB…</code> and <code>0xab…</code> give different UIDs. Writers SHOULD write <code>schema</code>, <code>uid</code> and addresses in lower-case hex. Verifiers MUST hash <code>schema</code> exactly as written, and SHOULD compare <code>uid</code> case-insensitively. The EAS SDK implements this as <a href="https://github.com/ethereum-attestation-service/eas-sdk/blob/master/src/offchain/offchain.ts"><code>getOffchainUID</code></a>, using <code>solidityPackedKeccak256</code> from ethers.</p>
 <h4 id="creating-an-off-chain-attestation">Creating an Off-chain Attestation</h4>
 <ol>
 <li>Encode the Location Payload into <code>data</code> with the registered schema, as in <a href="#attestation-creation">Attestation Creation</a>.</li>
@@ -1647,13 +1658,13 @@
 <li><a href="#computing-the-uid">Compute the <code>uid</code></a> and write the envelope as JSON, following the <a href="#integer-fields-in-json">integer rules</a>.</li>
 </ol>
 <h4 id="verifying-an-off-chain-attestation">Verifying an Off-chain Attestation</h4>
-<p>A verifier MUST make the following checks. The EAS SDK's <code>verifyOffchainAttestationSignature</code> makes the first four.</p>
+<p>A verifier MUST make the following checks. The EAS SDK's <code>verifyOffchainAttestationSignature</code> makes the first four, for the envelope version its <code>Offchain</code> instance was built with: version 2 for the instance from <code>eas.getOffchain()</code>, so a version 1 envelope needs <code>new Offchain(config, OffchainAttestationVersion.Version1, eas)</code>. It throws on a domain mismatch rather than returning <code>false</code>, and compares <code>verifyingContract</code> exactly, including its case.</p>
 <ol>
-<li><strong>Envelope.</strong> <code>message.version</code> is a supported envelope version, <code>primaryType</code> is <code>"Attest"</code>, and <code>types.Attest</code> is the field list for that version.</li>
-<li><strong>Domain.</strong> <code>domain.name</code> is <code>"EAS Attestation"</code>, and <code>domain.chainId</code> and <code>domain.verifyingContract</code> are the chain and EAS contract the verifier expects.</li>
+<li><strong>Envelope.</strong> <code>message.version</code> is a supported envelope version, <code>primaryType</code> is <code>"Attest"</code> (<code>"Attestation"</code> in legacy envelopes), and <code>types.Attest</code> is the field list for that version.</li>
+<li><strong>Domain.</strong> <code>domain.name</code> is <code>"EAS Attestation"</code>, and <code>domain.chainId</code> and <code>domain.verifyingContract</code> are the chain and EAS contract the verifier expects. Verifiers MUST compare addresses case-insensitively.</li>
 <li><strong>UID.</strong> The <code>uid</code> equals the <a href="#computing-the-uid">UID recomputed</a> from <code>message</code>.</li>
 <li><strong>Signature.</strong> The address recovered from the signature over the EIP-712 digest is the attester's address, which the verifier obtains as <a href="#trust">Trust</a> requires.</li>
-<li><strong>Payload.</strong> <code>data</code> decodes with the schema named by <code>schema</code>, and the decoded payload is a valid Location Payload.</li>
+<li><strong>Payload.</strong> <code>data</code> decodes with a schema string whose UID, computed from that string, the resolver and the revocable flag, equals the attestation's <code>schema</code>. The payload <a href="#schema-registration">rebuilt</a> from it validates against the Location Protocol schema.</li>
 </ol>
 <p>Depending on the application, a verifier SHOULD also check <code>expirationTime</code> against the current time. If it has access to the chain, it SHOULD check whether the attester has revoked the attestation, using the EAS contract's off-chain revocation record for the attester and <code>uid</code>.</p>
 <h4 id="trust">Trust</h4>
@@ -1712,20 +1723,19 @@
 <p><strong>Network Selection</strong>
 EAS is deployed on multiple networks. For development and testing, use a testnet like Sepolia. For production, choose a mainnet such as Ethereum, Base, Optimism, or Arbitrum based on your application's cost and performance requirements.</p>
 <p><strong>Gas Considerations</strong>
-On-chain transactions, including schema registration and attestation, require gas fees. Gas costs are influenced by network congestion and the size of the transaction data. For attestations with large payloads, the cost can be significant.</p>
+On-chain transactions, including schema registration and attestation, require gas fees. Gas costs are influenced by network congestion and the size of the transaction data. The Location Protocol sets no maximum payload size, but for attestations with large payloads the cost can be significant.</p>
 <p><strong>Handling Large Payloads with IPFS</strong>
 To manage costs for large data payloads, such as high-resolution images or videos associated with a location, it is recommended to store the data on a decentralized storage network like IPFS. The Location Protocol's <code>media_data</code> field can store the IPFS Content Identifier (CID) of the file, and <code>stamp</code> can store the CID of a proof bundle, keeping the on-chain payload small and cost-effective.</p>
 <p><strong>Security Best Practices</strong></p>
 <ul>
 <li><strong>Key Management</strong>: The private key used for signing attestations is a critical asset. Use secure key management solutions like hardware wallets or services like Safe to protect the attester's identity.</li>
-<li><strong>Schema Version Pinning</strong>: Always use a specific, trusted <code>schemaUID</code> in your application. Do not dynamically generate it from a schema string, as this could expose your application to a malicious schema registered with the same string but different properties (e.g., a different resolver).</li>
 <li><strong>Input Validation</strong>: Sanitize all data used to create payloads to prevent injection attacks or malformed attestations.</li>
 </ul>
 <p><strong>Troubleshooting Common Errors</strong></p>
 <ul>
 <li><strong>Invalid SchemaUID</strong>: Ensure the <code>schemaUID</code> exists on the target network and corresponds to the schema string you are using for encoding.</li>
-<li><strong>Transaction Reverted</strong>: This can happen due to insufficient gas, an incorrect signer, or mismatched data (e.g., trying to create a non-revocable attestation with a revocable schema). Check the transaction details on a block explorer for more information.</li>
-<li><strong>Encoding/Decoding Mismatch</strong>: Verify that the data types and field names in your payload object exactly match the schema string used by the <code>SchemaEncoder</code>. Any discrepancy will lead to errors.</li>
+<li><strong>Transaction Reverted</strong>: This can happen due to insufficient gas, an incorrect signer, or mismatched data (e.g., a revocable attestation under a non-revocable schema). Check the transaction details on a block explorer for more information.</li>
+<li><strong>Encoding/Decoding Mismatch</strong>: Verify that the field names, data types and order of the values you pass to the <code>SchemaEncoder</code> exactly match the schema string. <code>SchemaEncoder</code> matches values by position, so values out of order cause errors or a wrong encoding.</li>
 </ul>
 <hr />
 <p><a class="md-button md-button--primary" href="../"><span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg></span> Back to Appendices Overview</a></p>

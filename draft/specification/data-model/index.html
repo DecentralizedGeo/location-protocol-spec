@@ -12,7 +12,7 @@
       
       
       
-        <link rel="canonical" href="https://docs.astral.global/location-protocol/draft/specification/data-model/">
+        <link rel="canonical" href="https://spec.decentralizedgeo.org/draft/specification/data-model/">
       
       
       
@@ -745,33 +745,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../implementation/encoding/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Encoding
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../implementation/workflow/" class="md-nav__link">
         
   
@@ -1142,17 +1115,22 @@
 <ul>
 <li><strong>Description</strong>: A string that identifies the version of the Location Protocol specification to which the payload conforms. This ensures parsers can apply the correct rules for validation and interpretation. The field name uses snake_case and is namespaced with <code>lp_</code> to avoid conflicts when Location Protocol payloads are embedded within other specifications (e.g., STAC Items).</li>
 <li><strong>Type</strong>: <code>string</code></li>
-<li><strong>Constraints</strong>:</li>
+<li><strong>Constraints</strong>:<ul>
 <li>This field is <strong>required</strong>.</li>
 <li>The value MUST be a <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning 2.0.0</a> version: <code>major.minor.patch</code>, optionally followed by a pre-release suffix (e.g., "1.2.0" or "1.2.0-rc.1"). Numeric parts have no leading zeros. Build metadata (<code>+…</code>) is not allowed.</li>
 <li>The value is the version of this specification that the payload follows, including any pre-release suffix of a release candidate.</li>
+<li>Validators use it to select the schema for that version (see <a href="../schemas/#validation-procedure">Validation Procedure</a>).</li>
+</ul>
+</li>
 </ul>
 <p><strong><code>srs</code></strong></p>
 <ul>
 <li><strong>Description</strong>: A canonical OGC identifier specifying the Spatial Reference System (SRS) used for the coordinate values within the <code>location</code> field. Using a resolvable, machine-readable identifier is critical for unambiguous spatial interpretation and interoperability.</li>
 <li><strong>Type</strong>: <code>string</code></li>
-<li><strong>Constraints</strong>:</li>
-<li>This field is <strong>required</strong>, including for location types that hold no coordinates (<code>h3</code>, <code>geohash</code> and <code>address</code>). For those types the <code>srs</code> does not affect how <code>location</code> is read. See <a href="../location-types/#axis-order">Axis Order</a>.</li>
+<li>
+<p><strong>Constraints</strong>:</p>
+<ul>
+<li>This field is <strong>required</strong>, including for location types that hold no coordinates (<code>h3</code>, <code>geohash</code> and <code>address</code>). The <code>srs</code> never changes coordinate order, which the <code>location_type</code> fixes. See <a href="../location-types/#axis-order">Axis Order</a>.</li>
 <li>The value MUST be a valid HTTP(S) URI or URN, with the scheme (<code>http</code>, <code>https</code> or <code>urn</code>) written in lower case. The schema rejects other URI schemes and upper-case forms such as <code>URN:</code> or <code>HTTP://</code>.</li>
 <li>
 <p>The value SHOULD use one of the two canonical OGC forms — both are accepted and equivalent:</p>
@@ -1170,27 +1148,36 @@
 </ul>
 <p>See <a href="../../appendices/srs/#crs-identifiers-uris-and-urns">CRS Identifiers: URIs and URNs</a> for the full pattern definitions and a shorthand-to-canonical mapping table.</p>
 </li>
+<li>
+<p>Any other HTTP(S) URI or URN is valid when it identifies a published definition of the reference system, so that a consumer can find out what the coordinates mean. That definition SHOULD be <a href="https://docs.ogc.org/is/18-010r7/18-010r7.html">WKT2</a> (ISO 19162:2019, OGC 18-010r7) or <a href="https://proj.org/en/latest/specifications/projjson.html">PROJJSON</a>. See <a href="../../appendices/srs/#reference-systems-outside-the-ogc-registry">Reference Systems Outside the OGC Registry</a>.</p>
+</li>
+</ul>
+</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Short codes like "EPSG:4326" are deprecated in favor of full URIs or URNs. More details on the deprecation can be found in the <strong>Spatial Reference Systems</strong> appendix: <a href="../../appendices/srs/#deprecation-of-legacy-shorthand-codes">Deprecation of legacy shorthand codes</a>.</p>
+<p>Shorthand codes such as "EPSG:4326" are not valid <code>srs</code> values; the schema rejects them. See <a href="../../appendices/srs/#deprecation-of-legacy-shorthand-codes">Deprecation of legacy shorthand codes</a>.</p>
 </div>
 <p><strong><code>location_type</code></strong></p>
 <ul>
 <li><strong>Description</strong>: A string that defines the format of the data contained in the <code>location</code> field. This acts as a schema identifier, informing the consumer how to parse the <code>location</code> data.</li>
 <li><strong>Type</strong>: <code>string</code></li>
-<li><strong>Constraints</strong>:</li>
+<li><strong>Constraints</strong>:<ul>
 <li>This field is <strong>required</strong>.</li>
-<li>The value MUST correspond to an identifier in the official Location Type Registry (e.g., <code>geojson-point</code>, <code>h3</code>, <code>coordinate-decimal+lon-lat</code>).</li>
+<li>The value MUST be a type from the <a href="../location-types/#location-type-registry">Location Type Registry</a> (e.g., <code>geojson-point</code>, <code>h3</code>, <code>coordinate-decimal+lon-lat</code>), or a custom type named <code>&lt;namespace&gt;.&lt;type&gt;.v&lt;major&gt;</code> whose published definition says how to read <code>location</code>. See <a href="../location-types/#extensibility-and-versioning">Extensibility and Versioning</a>.</li>
+</ul>
+</li>
 </ul>
 <p><strong><code>location</code></strong></p>
 <ul>
 <li><strong>Description</strong>: The field containing the core spatial data. The structure of this field is determined by the value of <code>location_type</code>.</li>
 <li><strong>Type</strong>: <code>string | number[] | object</code></li>
-<li><strong>Constraints</strong>:</li>
+<li><strong>Constraints</strong>:<ul>
 <li>This field is <strong>required</strong>.</li>
 <li>The data structure MUST be valid according to the format specified by <code>location_type</code>. For example, if <code>location_type</code> is <code>geojson</code>, this field must contain a GeoJSON <code>Point</code>, <code>LineString</code>, or <code>Polygon</code> geometry object as defined in RFC 7946.</li>
-<li>Coordinate order comes from <code>location_type</code> for GeoJSON, <code>coordinate-decimal</code> and <code>scaledCoordinates</code> types, and from <code>srs</code> for <code>wkt</code>. See <a href="../location-types/#axis-order">Axis Order</a>.</li>
+<li>Coordinate order comes from <code>location_type</code>, never from <code>srs</code>. See <a href="../location-types/#axis-order">Axis Order</a>.</li>
+</ul>
+</li>
 </ul>
 <h3 id="schema-definitions">Schema Definitions</h3>
 <p>The formal structure of the base data model is defined below in both JSON formats.</p>
@@ -1210,19 +1197,18 @@ This schema can be used for programmatic validation of Location Protocol payload
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The Spatial Reference System identifier. Accepts either the OGC HTTP URI form (e.g., 'http://www.opengis.net/def/crs/EPSG/0/4326') or the equivalent URN form (e.g., 'urn:ogc:def:crs:EPSG::4326')."</span><span class="p">,</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">      </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uri"</span><span class="p">,</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">      </span><span class="nt">"pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])"</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The format of the 'location' field, from the Location Type Registry."</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The spatial data, whose structure is defined by 'location_type'."</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lp_version"</span><span class="p">,</span><span class="w"> </span><span class="s2">"srs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"location_type"</span><span class="p">,</span><span class="w"> </span><span class="s2">"location"</span><span class="p">]</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">      </span><span class="nt">"pattern"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^(https?://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)(?![\\s\\S])"</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The format of the 'location' field: a type from the Location Type Registry, or a custom type named &lt;namespace&gt;.&lt;type&gt;.v&lt;major&gt;."</span><span class="p">,</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The spatial data, whose structure is defined by 'location_type'."</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">  </span><span class="nt">"required"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lp_version"</span><span class="p">,</span><span class="w"> </span><span class="s2">"srs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"location_type"</span><span class="p">,</span><span class="w"> </span><span class="s2">"location"</span><span class="p">]</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="validation-rules-and-flow">Validation Rules and Flow</h3>
 <p>Validation is a sequential process. An implementation must check for the presence and syntactic validity of all required base fields before proceeding to semantic validation (i.e., checking if the <code>location</code> data matches the <code>location_type</code>).</p>
@@ -1244,13 +1230,16 @@ The following diagram illustrates the validation sequence for the base fields.</
     C -- No --&gt; Y[Fail: Missing Required Field];
     C -- Yes --&gt; D{Is 'lp_version' format valid?};
     D -- No --&gt; X[Fail: Invalid lp_version];
-    D -- Yes --&gt; E{Is 'location' data valid for 'location_type'?};
+    D -- Yes --&gt; S{Is 'srs' a URI or URN?};
+    S -- No --&gt; U[Fail: Invalid srs];
+    S -- Yes --&gt; E{Is 'location' data valid for 'location_type'?};
     E -- No --&gt; W[Fail: Mismatched Location Data];
     E -- Yes --&gt; V[Success: Base Fields Valid];
 
     subgraph Base Field Checks
         C
         D
+        S
     end
 
     subgraph Semantic Check

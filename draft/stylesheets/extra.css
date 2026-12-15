@@ -89,3 +89,10 @@
 .md-grid {
     max-width: 1700px;
 }
+
+/* Keep identifiers in a table's first column on one line, so long
+   description cells do not squeeze them (e.g. coordinate-decimal+lon-lat) */
+.md-typeset td:first-child code {
+    white-space: nowrap;
+    word-break: normal;
+}
