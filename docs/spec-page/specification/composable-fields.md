@@ -43,6 +43,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Description**: A JSON-encoded string containing structured metadata about the location as key-value pairs, or a CID/URI reference resolving to such data. This field enables rich, domain-specific attributes to be attached to location records (e.g., field observations, environmental monitoring data, logistics metadata). The term "attributes" aligns with GIS conventions where features have associated attribute tables.
 - **Constraints**:
     - When present, the value SHOULD be valid JSON or a valid CID/URI.
+    - A writer that turns an object into the `attributes` string SHOULD write it in the canonical form of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS), so that the same data gives the same string. Parsers treat the string as opaque and carry it as given.
     - If `attributes_schema` is provided, the attributes MUST validate against that schema.
     - Parsers MAY skip validation if they don't support the referenced schema system.
 - **Examples**:

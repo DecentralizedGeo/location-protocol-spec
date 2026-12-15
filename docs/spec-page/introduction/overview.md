@@ -50,7 +50,7 @@ flowchart TD
 ```
 
 - **Client Layer**: Developers use SDKs or libraries to encode/decode LP payloads within Web3 or GIS applications.
-- **LP Encoder/Parser**: Enforces schema compliance and serializes to canonical CBOR.
+- **LP Encoder/Parser**: Enforces schema compliance and maps payload fields to the attestation schema, such as the EAS schema fields.
 - **EAS/Signature Service**: Signs payloads on-chain or off-chain, attaching metadata (author, timestamp, schema UID).
 - **Storage Layer**: Stores attestations in blockchains, IPFS, or traditional databases for durability and accessibility.
 - **Verifiers & Consumers**: Any system can fetch, verify signatures, and interpret spatial data for downstream use.

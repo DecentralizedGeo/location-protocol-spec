@@ -32,7 +32,7 @@ The primary fields include:
 
 **Digital Keys**: A pair of mathematically linked values that identifies a signer. The signer keeps the *private key* secret and uses it to sign. The *public key*, or an address derived from it, is shared so that others can check the signer's signatures. One key pair is typically used for many records.
 
-**Digital Signature**: A value produced using a private key that binds the signer to specific data, according to a signature scheme. A verifier can use the corresponding public key, or in some schemes an address derived from it, to check that the signed data has not changed and that the signature was made using the corresponding private key. A signature is different from a key: a key can be used to sign many messages, while a signature is tied to the data and context it was created for. A valid signature does not by itself establish the signer's real-world identity or the truth of the signed claim. See [What a Signature Covers](../implementation/encoding.md#what-a-signature-covers) for what is signed when a Location Record is signed, and how each kind of signature is checked.
+**Digital Signature**: A value produced using a private key that binds the signer to specific data, according to a signature scheme. A verifier can use the corresponding public key, or in some schemes an address derived from it, to check that the signed data has not changed and that the signature was made using the corresponding private key. A signature is different from a key: a key can be used to sign many messages, while a signature is tied to the data and context it was created for. A valid signature does not by itself establish the signer's real-world identity or the truth of the signed claim. See [What a Signature Covers](../appendices/eas-integration.md#what-a-signature-covers) for what is signed when a Location Record is signed as an EAS attestation.
 
 **Schema**: Defines the structure, data types, and validation rules for a Location Payload. Schemas are essential for ensuring data consistency and integrity across different implementations. Systems like the Ethereum Attestation Service (EAS) use schemas to register and validate the structure of records before they are stored.
 
@@ -67,9 +67,9 @@ Creating a valid Location Record follows a clear, sequential process, ensuring t
 ```mermaid
 graph TD;
     A(Data Preparation <br/> Collect location data) --> B(Schema Validation <br/> Validate against schema);
-    B --> C(Payload Encoding <br/> Serialize to canonical format);
-    C --> D{Sign Record?};
-    D -- Yes --> E(Record Signing <br/> Sign with private key);
+    B --> D{Sign Record?};
+    D -- Yes --> C(Attestation Encoding <br/> Map fields to the attestation schema);
+    C --> E(Record Signing <br/> Sign with private key);
     D -- No --> F(Store/Share Unsigned);
     E --> G(Verification <br/> Verify signature and data integrity);
 ```

@@ -17,7 +17,6 @@ The Location Protocol establishes a standardized framework for cryptographically
 
 ## **Implementation**
 
-- [Interoperability Guide](implementation/encoding.md)
 - [Workflow](implementation/workflow.md)
 - [Code examples](implementation/examples.md)
 

@@ -59,7 +59,7 @@ eas.connect(signer);
 
 ### Schema Registration
 
-An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases. An alternative single-payload schema is noted below.
+An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases.
 
 The reference schema is **field-level**: each base field, and each composable field an application uses, is its own schema field. Indexers and explorers can then read every value directly, without decoding the attestation first.
 
@@ -73,7 +73,7 @@ const schemaString =
 ```
 
 - `lp_version` is the semantic version string (e.g., `"0.3.0"`), as required by the [data model](../specification/data-model.md).
-- `location` is the payload's `location` value. When it is not already a string, writers MUST serialize it with the JSON Canonicalization Scheme ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), as in step 2 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. RFC 8785 fixes key order, number formatting and string escaping, so the same value produces the same on-chain string in every conforming client.
+- `location` is the payload's `location` value. When it is not already a string, writers MUST serialize it as JSON in the canonical form of the JSON Canonicalization Scheme (JCS, [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. JCS removes all insignificant whitespace, sorts object members by the UTF-16 code units of their names at every level, writes numbers as ECMAScript does (`-74.006`, not `-74.0060`; `1e-7`, not `1e-07`), and escapes only the characters that JSON requires, so the same value produces the same on-chain string in every conforming client. Sorting keys with a general-purpose JSON library is not enough: libraries differ in how they write numbers and in how they order non-ASCII keys. Use an RFC 8785 library, such as `canonicalize` for JavaScript.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
 
@@ -86,11 +86,9 @@ const extendedSchemaString =
 
 ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`. Readers MUST treat a zero value as the field being absent when they rebuild the payload. A payload whose `event_timestamp` is `0` therefore cannot be told apart from one without a timestamp.
 
-!!! note "Alternative: single-payload schema"
-    An application that must preserve the canonical encoded bytes end to end, for example to verify a payload signature made outside EAS, can instead register `"string locationPayload"`. Its value is the complete payload as the unpadded Base64url string from step 4 of the [encoding procedures](../implementation/encoding.md#encoding-procedures). The trade-off is that indexers and explorers can no longer read individual fields without decoding the payload.
+Writers MUST pass every other value exactly as it appears in the payload. In particular, they MUST NOT trim or normalize a string, and they SHOULD NOT write strings with leading or trailing whitespace in the first place. An attestation records only the fields its schema includes: a payload field that the schema leaves out, such as `extensions`, is not carried.
 
-!!! warning "Field-level attestations do not sign the payload hash"
-    With the field-level schema, the attestation carries the payload's fields, not its CBOR bytes. An EAS signature or transaction covers those ABI-encoded fields; it does not cover the [payload hash](../implementation/encoding.md#payload-hashing). Verify such an attestation as described under [Verifying an Off-chain Attestation](#verifying-an-off-chain-attestation) or with an on-chain lookup, not by recomputing a payload hash. See [What a Signature Covers](../implementation/encoding.md#what-a-signature-covers).
+To rebuild the payload from an attestation, readers decode `data` with the schema string, drop the fields that hold zero values, and parse `location` as JSON when the location type's value is an array or an object: the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`. For the other registered types, `location` is used as it is. A [custom location type](../specification/location-types.md)'s definition says which applies.
 
 **2. Register the Schema**
 
@@ -135,7 +133,7 @@ The `SchemaEncoder` class is used to encode the structured payload data into a f
 import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
 import canonicalize from "canonicalize"; // RFC 8785 (JCS)
 
-// 1. Define the data payload matching the schema
+// 1. Define the data payload matching the schema, in the schema string's order
 const locationPayload = [
   { name: "lp_version", value: "0.3.0", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
@@ -151,6 +149,8 @@ const schemaEncoder = new SchemaEncoder(
 // 3. Encode the data
 const encodedData = schemaEncoder.encodeData(locationPayload);
 ```
+
+`SchemaEncoder.encodeData` matches values to schema fields by position. It requires one value for each field, checks each value's name and type against the field in the same position, and ABI-encodes the values in that order; `decodeData` also decodes by position. Writers MUST therefore pass the values in the order of the registered schema string, which need not be the order of the payload's keys. Any other ABI encoder, such as Solidity's `abi.encode`, MUST encode the values in that order too. Such an encoder may not check names, so values out of order produce a wrong encoding rather than an error.
 
 **2. Submit the Attestation**
 
@@ -174,6 +174,15 @@ const newAttestationUID = await tx.wait();
 
 console.log("New Attestation UID:", newAttestationUID);
 ```
+
+### What a Signature Covers
+
+A signed EAS attestation covers the payload's fields as the schema ABI-encodes them in `data`. The Location Protocol defines no other hash or signature over the payload.
+
+- **Off-chain**: the attester's EIP-712 signature covers the attestation message, which includes `data` (see [Off-chain Attestations](#off-chain-attestations)).
+- **On-chain**: the EAS contract records the sender of the `attest` call as the attester, which may be an account or a contract, and stores `data` with the attestation. A verifier reads the attestation from the contract instead of checking a signature.
+
+A valid signature shows which key signed the record. It does not show who holds the key, or that the location claim is true (see [Trust](#trust)).
 
 ### Attestation Verification
 
@@ -209,7 +218,7 @@ console.log("Decoded Data:", decodedData);
 
 ### Off-chain Attestations
 
-An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. Its signature is an EIP-712 signature over the attestation message, not over the Location Protocol payload hash (see [What a Signature Covers](../implementation/encoding.md#what-a-signature-covers)).
+An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. Its signature is an EIP-712 signature over the attestation message (see [What a Signature Covers](#what-a-signature-covers)).
 
 #### Structure
 
@@ -299,7 +308,7 @@ A verifier MUST make the following checks. The EAS SDK's `verifyOffchainAttestat
 2. **Domain.** `domain.name` is `"EAS Attestation"`, and `domain.chainId` and `domain.verifyingContract` are the chain and EAS contract the verifier expects.
 3. **UID.** The `uid` equals the [UID recomputed](#computing-the-uid) from `message`.
 4. **Signature.** The address recovered from the signature over the EIP-712 digest is the attester's address, which the verifier obtains as [Trust](#trust) requires.
-5. **Payload.** `data` decodes with the schema named by `schema`, and the decoded payload is a valid Location Payload.
+5. **Payload.** `data` decodes with the schema named by `schema`, and the payload [rebuilt](#schema-registration) from it is a valid Location Payload.
 
 Depending on the application, a verifier SHOULD also check `expirationTime` against the current time. If it has access to the chain, it SHOULD check whether the attester has revoked the attestation, using the EAS contract's off-chain revocation record for the attester and `uid`.
 
@@ -373,7 +382,7 @@ When moving to production, consider the following factors to ensure security, ef
 EAS is deployed on multiple networks. For development and testing, use a testnet like Sepolia. For production, choose a mainnet such as Ethereum, Base, Optimism, or Arbitrum based on your application's cost and performance requirements.
 
 **Gas Considerations**
-On-chain transactions, including schema registration and attestation, require gas fees. Gas costs are influenced by network congestion and the size of the transaction data. For attestations with large payloads, the cost can be significant.
+On-chain transactions, including schema registration and attestation, require gas fees. Gas costs are influenced by network congestion and the size of the transaction data. The Location Protocol sets no maximum payload size, but for attestations with large payloads the cost can be significant.
 
 **Handling Large Payloads with IPFS**
 To manage costs for large data payloads, such as high-resolution images or videos associated with a location, it is recommended to store the data on a decentralized storage network like IPFS. The Location Protocol's `media_data` field can store the IPFS Content Identifier (CID) of the file, and `stamp` can store the CID of a proof bundle, keeping the on-chain payload small and cost-effective.

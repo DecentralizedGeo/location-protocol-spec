@@ -52,16 +52,15 @@ jobs:
           poetry install --no-interaction --no-ansi
 
       # The same checks as CI, so a tag that skipped a pull request cannot
-      # publish a schema, examples or vectors that are out of step. Tags cut
-      # before the VERSION file existed have no such scripts.
-      - name: Check schema, examples and test vectors
+      # publish a schema or examples that are out of step. Tags cut before the
+      # VERSION file existed have no such scripts.
+      - name: Check schema and examples
         if: hashFiles('VERSION') != ''
         run: |
           poetry run python scripts/verify_json_schema.py
           poetry run python scripts/validate_doc_examples.py
+          poetry run python scripts/validate_schema_cases.py
           poetry run python scripts/sync_lp_version.py --check
-          poetry run python scripts/generate_test_vectors.py --check
-          poetry run python scripts/validate_test_vectors.py
 
       - name: Configure git author
         run: |

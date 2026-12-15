@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Location Protocol specification, its JSON Schema and its test vectors are recorded here. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). While the major version is `0`, a minor release may contain breaking changes; each one is listed under **Breaking** with what to change.
+All notable changes to the Location Protocol specification and its JSON Schema are recorded here. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). While the major version is `0`, a minor release may contain breaking changes; each one is listed under **Breaking** with what to change.
 
 The version of the specification is in the [`VERSION`](VERSION) file, and payloads written for a version carry it in `lp_version`.
 
@@ -17,12 +17,8 @@ Payloads, encoders, parsers and EAS integrations written for 0.2.0 need the chan
 - **H3 indexes must be cell indexes.** The pattern is now `8` followed by 14 lower-case hex digits. 0.2.0 also accepted values starting with `9`, `a` or `b`, which are not cell indexes.
 - **Geohashes are limited to 13 characters.** Longer values were accepted in 0.2.0.
 - **Pattern-checked values reject a trailing newline.** `lp_version`, `h3` and `geohash` values ending in `\n` were accepted by validators whose `$` matches before a final newline, such as Python's, in 0.2.0.
-- **Encoding pipeline.** The [encoding procedures](docs/spec-page/implementation/encoding.md) changed in ways that change encoded output and hashes:
-  - The transport encoding is unpadded Base64url (RFC 4648 §5), not padded standard Base64.
-  - CBOR follows the RFC 8949 Core Deterministic Encoding Requirements. Map keys are ordered by their encoded bytes (shorter keys first), not alphabetically, and the CBOR input is the payload as a map, not the JSON text.
-  - SHA-256 over the CBOR bytes is the payload hash; it was a recommendation in 0.2.0.
-  - Whole numbers are CBOR integers. A number whose value is a whole number of magnitude at most 2^53 − 1 MUST be encoded as a CBOR integer, even if the producer's language holds it as a float: `45.0` encodes as `45`, and `-0.0` as `0`. Encoders whose CBOR library writes such values as floats, such as Python's `cbor2`, must convert them first. An integer above 2^53 − 1 is encoded as the nearest float, whatever type holds it.
-  - Where the specification derives a JSON string from the payload, such as the EAS `location` field, it is the [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS) canonical form. Alphabetical key sorting with a general-purpose JSON library is no longer enough, because libraries write numbers such as `1e-7` differently.
+- **CBOR encoding and the payload hash are removed.** 0.2.0's encoding procedures turned a payload into canonical CBOR and Base64, hashed the CBOR with SHA-256, and had a signer sign that hash. 0.3.0 removes the encoding page and all of these: a Location Record is signed as an EAS attestation, whose signature covers the payload fields as the schema ABI-encodes them (see [What a Signature Covers](docs/spec-page/appendices/eas-integration.md#what-a-signature-covers)). Implementations should drop any CBOR, Base64 or payload-hash step. The 0.2.0 examples' single-payload schema, `string locationPayload`, which held the Base64 string, is replaced by the field-level reference schema below. A way to sign a payload outside EAS may come back in a later version as a separate, fully defined profile.
+- **The EAS `location` string is RFC 8785.** When `location` is not already a string, it is written to the EAS schema as [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS) canonical JSON. 0.2.0 sorted keys alphabetically and removed whitespace, which is not enough: general-purpose JSON libraries write numbers such as `1e-7` differently.
 - **EAS reference schema.** The reference schema is now `string lp_version, string srs, string location_type, string location`, with composable fields appended as fields of their own. It replaces the 0.2.0 schema, whose `uint8 lp_version` cannot hold a version string. See the [EAS appendix](docs/spec-page/appendices/eas-integration.md#schema-registration).
 
 ### Deprecated
@@ -40,10 +36,11 @@ Payloads, encoders, parsers and EAS integrations written for 0.2.0 need the chan
 - The URN form of OGC CRS identifiers, alongside the HTTP URI form.
 - Off-chain EAS attestations: the EIP-712 structure, the UID computation, how integers are written in JSON, verification steps, and what a valid signature does and does not prove.
 - Field-level EAS attestations encode an optional field the payload omits as its zero value (`0` or `""`), and readers treat a zero value as absent.
-- "What a Signature Covers" in the encoding guide. It says which bytes are signed in each case: the payload hash for a payload signature, and the EIP-712 attestation message for EAS. The payload hash is not signed in a field-level EAS attestation.
+- Field-level EAS attestations: values are passed to `SchemaEncoder` in the order of the registered schema string, which matches them by position; a payload field the schema leaves out is not carried; and readers rebuild the payload by parsing `location` as JSON for the location types whose value is an array or an object.
+- "What a Signature Covers" in the EAS appendix: off-chain, the EIP-712 signature covers the attestation message, including the ABI-encoded `data`; on-chain, the EAS contract records the attester and `data`.
 - Core concepts: Location Stamp, Digital Keys and Digital Signature.
 - Each release's schema has a versioned `$id`, the schema file at the release tag (`…/refs/tags/v0.3.0/json-schema/schema.json`), and validators select the schema by `lp_version`.
-- Golden encoding test vectors in [`test-vectors/`](test-vectors/), with a generator, an independent validator and CI.
+- CI checks values the schema must reject or accept for `srs`, `lp_version`, `location_type`, H3, Geohash and `coordinate-decimal+lat-lon`.
 - A Dart script that verifies EIP-712 and EAS off-chain attestations ([`scripts/eip-verification/`](scripts/eip-verification/)).
 - Versioned documentation: each release is published in its own folder, with a version selector.
 
@@ -53,17 +50,15 @@ Payloads, encoders, parsers and EAS integrations written for 0.2.0 need the chan
 - Doc examples use snake_case field names, integer `event_timestamp` values and the current `lp_version`. CI validates them against the schema, checks that the examples marked invalid are rejected, and fails on an example that is not valid JSON.
 - The `srs` schema no longer sets `"format": "uri"`. Its pattern alone decides what is accepted, so validators that check formats and those that do not give the same result.
 - `stamp_type` and `stamp` accept empty strings, as an attestation schema that includes them writes when a record has no stamp.
-- Strings are encoded as given. 0.2.0 forbade leading and trailing whitespace. Writers should still avoid it, but encoders must not trim or alter a string.
+- Strings are written to the EAS schema as given. 0.2.0 forbade leading and trailing whitespace. Writers should still avoid it, but must not trim or alter a string.
 - A writer that turns an object into a JSON string value, such as `attributes`, should use RFC 8785 form, so the same data gives the same string. The `attributes` examples are now in that form.
 - The schema says what it checks: the structure the protocol relies on, not every rule of GeoJSON, WKT, H3 or Geohash, which values must still follow.
 - The versioning policy states how 0.x releases are versioned, and when deprecated fields are removed.
 
 ### Fixed
 
-- The JavaScript encoding example uses `cborg` 7.0.0 or later with `rfc8949EncodeOptions`, and its round-trip check compares values, not key order. The `cbor-x` defaults it used did not sort map keys, so its output was not deterministic.
 - The Solidity examples compile against the EAS contracts (solc 0.8.28, `eas-contracts` 1.9.0). The verifier no longer accepts an unknown UID, and it checks the schema, revocation and expiry.
-- The EAS SDK example passes `time` and `refUID`, which `signOffchainAttestation` requires.
-- The encoding procedures no longer route the payload pipeline into EAS schema encoding. EAS attestations do not use the CBOR or Base64url steps, and the field-level schema's values MUST be passed to `SchemaEncoder` in the order of the registered schema string.
+- The EAS SDK example passes `time` and `refUID`, which `signOffchainAttestation` requires. The EAS SDK, Solidity and verification examples use the field-level reference schema.
 - The EAS troubleshooting text had the revocable rule backwards: EAS rejects a revocable attestation under a non-revocable schema.
 
 ## [0.2.0] - 2026-12-13

@@ -86,7 +86,6 @@ nav: # Navigation links
       - Composable Fields: specification/composable-fields.md
       - Schemas: specification/schemas.md
   - Implementation:
-      - Encoding: implementation/encoding.md
       - Workflow: implementation/workflow.md
       - Examples: implementation/examples.md
   - Appendices:
