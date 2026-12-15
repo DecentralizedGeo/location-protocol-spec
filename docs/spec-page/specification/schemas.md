@@ -66,7 +66,7 @@ The schema is designed to be extensible. Custom, non-standard fields can be adde
 
 To manage the lifecycle of schema fields, the following conventions are used:
 
-- **Experimental Fields**: New, unstable fields may be introduced with a vendor prefix (e.g., `x-custom-field`) or within the `extensions` object to signal that they are subject to change.
+- **Experimental Fields**: New, unstable fields may be introduced with a vendor prefix (e.g., `x_custom_field`) or within the `extensions` object to signal that they are subject to change.
 - **Deprecated Fields**: When a field is planned for removal, it will be marked as deprecated in its `description`. The description names the version that removes it, and the changelog gives the migration path. A field deprecated during the 0.x series stays accepted in every 0.x version and is removed in `1.0.0`.
 
 ---

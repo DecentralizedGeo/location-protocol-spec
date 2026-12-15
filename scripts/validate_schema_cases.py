@@ -2,7 +2,8 @@
 """Check that the schema rejects and accepts the values it should.
 
 Locks in the H3, geohash, srs, lp_version and location_type patterns and the
-shape of a coordinate-decimal+lat-lon value. Each must-reject case is a valid
+shape of a coordinate-decimal+lat-lon value, and that whole payloads for every
+registered location type are accepted. Each must-reject case is a valid
 control payload with one field broken; for location values the control itself
 must still validate, so a case fails for the intended reason. The must-accept
 lists keep the patterns from being tightened by accident, for example to OGC
@@ -180,6 +181,212 @@ def check_must_reject(validator: Draft7Validator) -> List[str]:
 
 
 
+# Whole payloads the schema must accept, without lp_version, which is added from
+# the VERSION file. Every registered location type, the boundaries of
+# scaledCoordinates and event_timestamp, extensions, empty optional fields and a
+# deprecated proof object. A schema that drops a location-type branch, or
+# rejects a field the protocol defines, fails here.
+PAYLOAD_MUST_ACCEPT = [('coordinate-decimal-minimal',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128]}),
+ ('geojson-point-worked-example',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-103.771556, 44.967243]},
+   'event_timestamp': 1750893480}),
+ ('srs-urn-form',
+  {'srs': 'urn:ogc:def:crs:OGC:1.3:CRS84',
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128]}),
+ ('coordinate-decimal-lat-lon',
+  {'srs': 'http://www.opengis.net/def/crs/EPSG/0/4326',
+   'location_type': 'coordinate-decimal+lat-lon',
+   'location': [40.7128, -74.006]}),
+ ('geojson-point-elevation',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-122.4194, 37.7749, 16.5]}}),
+ ('geojson-line',
+  {'srs': CRS84,
+   'location_type': 'geojson-line',
+   'location': {'type': 'LineString', 'coordinates': [[-74.006, 40.7128], [-73.9857, 40.7484]]}}),
+ ('geojson-polygon',
+  {'srs': CRS84,
+   'location_type': 'geojson-polygon',
+   'location': {'type': 'Polygon',
+                'coordinates': [[[-74.01, 40.7],
+                                 [-73.9, 40.7],
+                                 [-73.9, 40.8],
+                                 [-74.01, 40.8],
+                                 [-74.01, 40.7]]]}}),
+ ('h3-cell',
+  {'srs': CRS84,
+   'location_type': 'h3',
+   'location': '8928308280fffff'}),
+ ('geohash-cell',
+  {'srs': CRS84,
+   'location_type': 'geohash',
+   'location': '9q8yyk8ytpxr'}),
+ ('wkt-point',
+  {'srs': CRS84,
+   'location_type': 'wkt',
+   'location': 'POINT (-74.006 40.7128)'}),
+ ('address-ascii',
+  {'srs': CRS84,
+   'location_type': 'address',
+   'location': '1600 Example Street, Springfield, EX 12345, USA'}),
+ ('address-unicode',
+  {'srs': CRS84,
+   'location_type': 'address',
+   'location': "Rue de l'Église 12, Zürich, 東京"}),
+ ('scaled-coordinates-small-ints',
+  {'srs': CRS84,
+   'location_type': 'scaledCoordinates',
+   'location': {'x': 23, 'y': 24, 'scale': 255}}),
+ ('scaled-coordinates-uint16-boundary',
+  {'srs': CRS84,
+   'location_type': 'scaledCoordinates',
+   'location': {'x': 256, 'y': 65535, 'scale': 65536}}),
+ ('scaled-coordinates-uint32-boundary',
+  {'srs': CRS84,
+   'location_type': 'scaledCoordinates',
+   'location': {'x': 4294967295, 'y': 4294967296, 'scale': 1}}),
+ ('scaled-coordinates-negative',
+  {'srs': CRS84,
+   'location_type': 'scaledCoordinates',
+   'location': {'x': -24, 'y': -25, 'scale': 1000000}}),
+ ('float-width-float16',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [0.5, -33.25]}),
+ ('float-width-float32',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [100.0078125, -33.25]}),
+ ('float-width-float64',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [0.1, 40.7128]}),
+ ('float-width-float64-near-float32',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [100.00781250000001, 13.5]}),
+ ('event-timestamp-uint32',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'event_timestamp': 1750893480}),
+ ('event-timestamp-uint64',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'event_timestamp': 4294967296}),
+ ('media-cid-and-type',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-122.4194, 37.7749]},
+   'media_data': 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi',
+   'media_type': 'image/jpeg'}),
+ ('attributes-and-schema',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-103.771556, 44.967243]},
+   'attributes': '{"height_m":12.5,"species":"Quercus alba"}',
+   'attributes_schema': 'json:inline:eyJ0eXBlIjoib2JqZWN0In0='}),
+ ('stamp-and-stamp-type',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-103.771556, 44.967243]},
+   'event_timestamp': 1732552800,
+   'media_data': 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi',
+   'media_type': 'image/jpeg',
+   'stamp_type': 'proofmode',
+   'stamp': 'bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku'}),
+ ('extensions-nested-key-order',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'extensions': {'zz': 1,
+                  'bb': {'y': 2, 'xx': 3, 'z': {'b': 1, 'aa': 2, 'a': 3}},
+                  'aa': [{'d': 1, 'c': 2}],
+                  'c': True,
+                  'b': None}}),
+ ('extensions-key-length-boundaries',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'extensions': {'k25_xxxxxxxxxxxxxxxxxxxxx': 3,
+                  'k23_xxxxxxxxxxxxxxxxxxx': 1,
+                  'k24_xxxxxxxxxxxxxxxxxxxx': 2}}),
+ ('extensions-unicode-keys',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'extensions': {'東': 'tokyo', 'é': 'accent', 'z': 'ascii'}}),
+ ('canonical-json-number-forms',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [1e-07, 51.4778],
+   'extensions': {'micro': 1e-06, 'pico': 1.5e-10}}),
+ ('canonical-json-astral-keys',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'extensions': {'ﬁ': 'ligature', '😀': 'emoji'}}),
+ ('whole-number-floats',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-104.0, 45.0],
+   'event_timestamp': 1750893480.0,
+   'extensions': {'max_safe': 9007199254740991.0, 'negative_zero': -0.0, 'too_large': 1e+16}}),
+ ('whole-number-large-integer',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'extensions': {'large_integer': 1152921504606846976}}),
+ ('deprecated-proof-object',
+  {'srs': CRS84,
+   'location_type': 'geojson-point',
+   'location': {'type': 'Point', 'coordinates': [-122.4194, 37.7749]},
+   'proof': {'stamp_types': 'proofmode',
+             'stamps': 'bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku'}}),
+ ('empty-optional-fields',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'media_data': '',
+   'media_type': '',
+   'attributes': '',
+   'attributes_schema': '',
+   'stamp_type': '',
+   'stamp': ''}),
+ ('event-timestamp-zero',
+  {'srs': CRS84,
+   'location_type': 'coordinate-decimal+lon-lat',
+   'location': [-74.006, 40.7128],
+   'event_timestamp': 0})]
+
+PAYLOAD_MUST_ACCEPT += [
+    ("wkt-point-z", {"srs": CRS84, "location_type": "wkt", "location": "POINT Z (-74.006 40.7128 10)"}),
+    ("geojson-any-geometry", {"srs": CRS84, "location_type": "geojson",
+                              "location": {"type": "Polygon", "coordinates": [[[-74.01, 40.7], [-73.9, 40.7], [-73.9, 40.8], [-74.01, 40.7]]]}}),
+    ("custom-location-type", {"srs": CRS84, "location_type": "community.what3words.v1", "location": "filled.count.soap"}),
+]
+
+LP_VERSION = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+
+
+def check_payloads(validator: Draft7Validator) -> List[str]:
+    failures = []
+    for case_id, fields in PAYLOAD_MUST_ACCEPT:
+        payload = {"lp_version": LP_VERSION, **fields}
+        errors = list(validator.iter_errors(payload))
+        if errors:
+            failures.append(f"FAIL payload {case_id}: rejected ({errors[0].message})")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check the schema's must-reject and must-accept cases.")
     parser.add_argument(
@@ -196,11 +403,12 @@ def main() -> int:
     failures.extend(check_srs(validator))
     failures.extend(check_lp_version(validator))
     failures.extend(check_location_type(validator))
+    failures.extend(check_payloads(validator))
 
     for line in failures:
         print(line)
     rejected = len(MUST_REJECT) + len(SRS_MUST_REJECT) + len(LP_VERSION_MUST_REJECT) + len(LOCATION_TYPE_MUST_REJECT)
-    accepted = len(SRS_MUST_ACCEPT) + len(LP_VERSION_MUST_ACCEPT) + len(LOCATION_TYPE_MUST_ACCEPT)
+    accepted = len(SRS_MUST_ACCEPT) + len(LP_VERSION_MUST_ACCEPT) + len(LOCATION_TYPE_MUST_ACCEPT) + len(PAYLOAD_MUST_ACCEPT)
     print(f"Checked {rejected} must-reject and {accepted} must-accept case(s); {len(failures)} failure(s).")
     return 1 if failures else 0
 

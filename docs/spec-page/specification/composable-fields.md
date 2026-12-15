@@ -14,7 +14,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 
 - **Type**: `integer`
 - **Description**: A Unix timestamp (seconds since epoch) representing when the reported event occurred, which may differ from when the record was created. This field allows for the reporting of historical location data.
-- **Constraints**: Must be a positive integer.
+- **Constraints**: Must be a non-negative integer.
 
 ---
 
@@ -43,7 +43,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Description**: A JSON-encoded string containing structured metadata about the location as key-value pairs, or a CID/URI reference resolving to such data. This field enables rich, domain-specific attributes to be attached to location records (e.g., field observations, environmental monitoring data, logistics metadata). The term "attributes" aligns with GIS conventions where features have associated attribute tables.
 - **Constraints**:
     - When present, the value SHOULD be valid JSON or a valid CID/URI.
-    - A writer that turns an object into the `attributes` string SHOULD write it in the canonical form of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS), so that the same data gives the same string. Parsers treat the string as opaque and carry it as given.
+    - A writer that turns an object into the `attributes` string SHOULD write it in the canonical form of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (JCS), so that the same data gives the same string. Writers and parsers carry the string unchanged. A parser that validates it against `attributes_schema` parses it only for that check.
     - If `attributes_schema` is provided, the attributes MUST validate against that schema.
     - Parsers MAY skip validation if they don't support the referenced schema system.
 - **Examples**:
@@ -80,7 +80,7 @@ The following snippets define the schema for the optional composable fields.
   "event_timestamp": {
     "type": "integer",
     "description": "Unix timestamp of the event time.",
-    "exclusiveMinimum": 0
+    "minimum": 0
   },
   "media_data": {
     "type": "string",

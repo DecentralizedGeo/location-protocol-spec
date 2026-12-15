@@ -1,8 +1,8 @@
-This guide provides a step-by-step workflow for integrating the Location Protocol into applications. It covers the entire lifecycle, from preparing location data to creating and verifying on-chain attestations, using the Ethereum Attestation Service (EAS) as a reference implementation.
+This guide provides a step-by-step workflow for integrating the Location Protocol into applications. It covers the entire lifecycle, from preparing location data to creating and verifying attestations, on-chain or off-chain, using the Ethereum Attestation Service (EAS) as a reference implementation.
 
 ## Implementation Workflow
 
-The end-to-end process involves preparing a standards-compliant data payload, encoding and signing it, submitting it as an attestation, and finally, verifying its integrity.
+The end-to-end process involves preparing a standards-compliant data payload, mapping it to an EAS schema, signing it as an attestation, on-chain or off-chain, and finally, verifying it.
 
 ### Workflow Diagram
 
@@ -11,7 +11,9 @@ The following diagram illustrates the complete attestation lifecycle, including 
 ```mermaid
 graph TD
     A[Data Preparation: Create Location Payload] --> B{Schema Validation};
-    B -- Success --> C[Map Fields to the EAS Schema];
+    B -- Success --> S{Sign the record?};
+    S -- No --> U[Unsigned Location Record: the validated payload];
+    S -- Yes --> C[Map Fields to the EAS Schema];
     B -- Failure --> D[Error: Fix Payload Structure];
     C --> E{Signing and Submission};
     E -- Off-chain --> F[EIP-712 signature];
@@ -46,14 +48,14 @@ Map each payload field to the schema field of the same name, as described in [Sc
 **4. Signing and Submission**
 How the record is signed depends on how it is carried.
 
-- **EAS, off-chain**: Sign the attestation as EIP-712 typed data, for example with the EAS SDK's `signOffchainAttestation`. The signature covers the attestation message, which includes the ABI-encoded `data` (see [What a Signature Covers](../appendices/eas-integration.md#what-a-signature-covers)). See [Creating an Off-chain Attestation](../appendices/eas-integration.md#creating-an-off-chain-attestation).
-- **EAS, on-chain**: Call `attest` on the EAS contract. The contract records the transaction's sender as the attester, so the request carries no separate signature. The transaction is final only once it is mined, which can take time depending on network conditions. Ensure your application is configured for the correct network (e.g., Sepolia for testing, Ethereum Mainnet for production) and has funds to cover gas fees.
+- **EAS, off-chain**: Sign the attestation as EIP-712 typed data, for example with the EAS SDK's `signOffchainAttestation`. The signature covers the attestation message, which includes the ABI-encoded `data` (see [What an Attestation Covers](../appendices/eas-integration.md#what-an-attestation-covers)). See [Creating an Off-chain Attestation](../appendices/eas-integration.md#creating-an-off-chain-attestation).
+- **EAS, on-chain**: Call `attest` on the EAS contract. The contract records the caller as the attester, so the request carries no separate signature; for delegated and proxy attestations, see [What an Attestation Covers](../appendices/eas-integration.md#what-an-attestation-covers). The transaction is final only once it is mined, which can take time depending on network conditions. Ensure your application is configured for the correct network (e.g., Sepolia for testing, Ethereum Mainnet for production) and has funds to cover gas fees.
 - **Off-Chain Storage**: For large data such as media, store it on a decentralized storage network like IPFS and include the resulting Content Identifier (CID) in the payload. This minimizes on-chain data costs.
 
 **5. Verification**
 Verification confirms the authenticity and integrity of a signed Location Record. It can be done locally for immediate checks, or by querying the blockchain.
 
-- **Local verification of an off-chain EAS attestation**: Make the checks in [Verifying an Off-chain Attestation](../appendices/eas-integration.md#verifying-an-off-chain-attestation): envelope, domain, UID, signature against an attester address the verifier trusts, and that `data` decodes to a valid Location Payload. This needs no network call.
+- **Local verification of an off-chain EAS attestation**: Make the checks in [Verifying an Off-chain Attestation](../appendices/eas-integration.md#verifying-an-off-chain-attestation): envelope, domain, UID, signature against an attester address the verifier trusts, and that `data` decodes, with the schema string whose UID matches the attestation's `schema`, to a valid Location Payload. This needs no network call.
 - **On-chain verification**:
 
     1. Query the attestation service (e.g., EAS contract) using the attestation's unique ID (UID).
@@ -67,7 +69,7 @@ Refer to this guide for common failure modes and their resolutions.
 | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Schema Validation Failure**      | Missing required fields, incorrect data types, or invalid enum values.                                                          | 1. Compare the payload structure against the official [JSON Schema](../specification/schemas.md). <br> 2. Ensure all required fields (`lp_version`, `srs`, `location_type`, `location`) are present. <br> 3. Verify that data types (e.g., string, number) match the schema definition. |
 | **Encoding Mismatch**              | Values passed to `SchemaEncoder` out of schema order, or with names or types that differ from the schema string. A `location` serialized without RFC 8785. | 1. Pass the values in the order of the registered schema string, with its names and types. <br> 2. Serialize a non-string `location` with an RFC 8785 library, not a general-purpose JSON library.                                                                               |
-| **Signature Verification Failure** | The data signed does not exactly match the data being verified. The wrong private key was used.                                 | 1. Check what the signature covers ([What a Signature Covers](../appendices/eas-integration.md#what-a-signature-covers)): the EIP-712 attestation message, including the ABI-encoded `data`. <br> 2. Ensure the exact same schema and field values are used for both signing and verification. <br> 3. Verify the signer's address corresponds to the private key used to create the signature. |
+| **Signature Verification Failure** | The data signed does not exactly match the data being verified. The wrong private key was used.                                 | 1. Check what the signature covers ([What an Attestation Covers](../appendices/eas-integration.md#what-an-attestation-covers)): the EIP-712 attestation message, including the ABI-encoded `data`. <br> 2. Ensure the exact same schema and field values are used for both signing and verification. <br> 3. Verify the signer's address corresponds to the private key used to create the signature. |
 | **EAS Transaction Reverted**       | Insufficient gas, incorrect schema UID, invalid recipient address, or attesting to a non-existent schema on the target network. | 1. Increase the gas limit for the transaction. <br> 2. Verify the Schema UID is correct for the network you are using (e.g., Sepolia vs. Mainnet). <br> 3. Ensure the schema is registered in the EAS Schema Registry on the correct network before attesting.                      |
 | **Off-Chain Data Not Found**       | The CID in the attestation points to data that is no longer available or was never pinned on IPFS.                              | 1. Ensure that off-chain data is successfully uploaded and pinned to a reliable IPFS pinning service. <br> 2. Verify the CID is correct and accessible via a public IPFS gateway.                                                                                                    |
 
@@ -79,7 +81,7 @@ Use this checklist to ensure your integration is complete and ready for producti
 - [ ] **Schema Validation**: A validation step is included to check all payloads against the official JSON Schema before processing.
 - [ ] **Schema Encoding**: Values are passed to the EAS schema in the order of its schema string, omitted optional fields take their zero value, and a non-string `location` is RFC 8785 canonical JSON.
 - [ ] **Signing**: Records are signed with the correct private key: as EIP-712 typed data off-chain, or by the attester's transaction on-chain.
-- [ ] **Attestation Service**: The integration correctly targets the desired attestation service (EAS or other) on the appropriate network.
+- [ ] **Attestation Service**: The integration correctly targets EAS, on-chain or off-chain, on the appropriate network.
 - [ ] **Error Handling**: The application gracefully handles potential errors like schema violations, signature failures, and network transaction reversions.
 - [ ] **Verification Logic**: Both local (synchronous) and on-chain (asynchronous) verification mechanisms are implemented as needed.
 - [ ] **Off-Chain Storage**: If used, the IPFS integration includes robust pinning and CID management.

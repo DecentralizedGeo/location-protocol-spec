@@ -16,7 +16,7 @@ The philosophy of the Location Protocol is rooted in the vision for a decentrali
 | Principle   | Description                                                                                                                                                                                                                                                        |
 | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Open**    | The protocol is public-domain, royalty-free, and extends existing geospatial standards like EPSG and GeoJSON. This ensures any system—from a GIS desktop application to a smart contract or a metaverse engine—can implement it without permission.                |
-| **Durable** | Records carry cryptographic guarantees. Hashes ensure data integrity, digital signatures provide non-repudiation, and versioning ensures long-term interoperability. Records can be stored on permanent ledgers like blockchains or other durable storage systems. |
+| **Durable** | Records carry cryptographic guarantees. Digital signatures and attestations ensure data integrity and provide non-repudiation, and versioning ensures long-term interoperability. Records can be stored on permanent ledgers like blockchains or other durable storage systems. |
 | **Opt-in**  | Location records, or attestations, are user-controlled. Users have full authority over what information to disclose, when, and to whom. This enables privacy-preserving patterns like selective disclosure and provenance chaining.                                |
 
 ### High-Level Goals
@@ -44,14 +44,14 @@ flowchart TD
   end
   B --> E[Location Protocol Payload]
   D --> E
-  E --> F[EAS / Signature Service]
+  E --> F[EAS: on-chain or off-chain]
   F --> G["Storage Layer(Blockchain IPFS Database)"]
   G --> H["Verifiers & Consumers(DApps, Notebooks, GIS)"]
 ```
 
 - **Client Layer**: Developers use SDKs or libraries to encode/decode LP payloads within Web3 or GIS applications.
 - **LP Encoder/Parser**: Enforces schema compliance and maps payload fields to the attestation schema, such as the EAS schema fields.
-- **EAS/Signature Service**: Signs payloads on-chain or off-chain, attaching metadata (author, timestamp, schema UID).
+- **EAS**: Records payloads as attestations, on-chain or off-chain, with metadata (attester, time, schema UID).
 - **Storage Layer**: Stores attestations in blockchains, IPFS, or traditional databases for durability and accessibility.
 - **Verifiers & Consumers**: Any system can fetch, verify signatures, and interpret spatial data for downstream use.
 

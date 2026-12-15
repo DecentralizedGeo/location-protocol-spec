@@ -123,7 +123,7 @@ async function createLocationAttestation(payload: LocationPayload) {
   const location =
     typeof payload.location === "string"
       ? payload.location
-      : canonicalize(payload.location);
+      : canonicalize(payload.location)!;
 
   const attestationData = {
     recipient: ethers.ZeroAddress, // Or a specific recipient
@@ -282,10 +282,15 @@ function rebuildPayload(data: string): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const item of schemaEncoder.decodeData(data)) {
     const value = item.value.value;
-    // A zero value means the payload omitted the field
-    if (value === "" || value === 0n) continue;
-    // uint256 fields, such as event_timestamp, decode as bigint
-    payload[item.name] = typeof value === "bigint" ? Number(value) : value;
+    // Keep every field: a zero value ("" or 0n) means the field has no value.
+    // uint256 fields, such as event_timestamp, decode as bigint; keep values
+    // above 2^53 - 1 as strings rather than rounding them.
+    payload[item.name] =
+      typeof value === "bigint"
+        ? value <= BigInt(Number.MAX_SAFE_INTEGER)
+          ? Number(value)
+          : value.toString()
+        : value;
   }
   if (
     typeof payload.location === "string" &&
@@ -391,7 +396,6 @@ Following best practices ensures your implementation is secure, efficient, and i
 |                  | Use CIDs (Content Identifiers) in the `media_data` field to reference large files stored on IPFS or other decentralized storage. | Don't embed large binary data (e.g., images, videos) directly into the payload.                  |
 | **Encoding**     | Pass values to `SchemaEncoder` in the order of the schema string, and write a non-string `location` with an RFC 8785 library.   | Don't build the `location` string by hand or with a general-purpose JSON library.                |
 | **Attestations** | Prefer off-chain attestations for cost-effectiveness, especially for high-frequency data.                                       | Don't create on-chain attestations for every location update unless required for on-chain logic. |
-|                  | Pin the UID of the specific schema version you are targeting to avoid unexpected changes.                                       | Don't use a mutable schema tag (like `latest`) in a production environment.                      |
 | **Security**     | Securely manage the private keys used for signing attestations using hardware wallets or secure enclaves.                       | Don't hardcode private keys or expose them in client-side applications.                          |
 | **Verification** | Verify the attester's address against a list of trusted sources before accepting an attestation's claims.                       | Don't blindly trust any attestation found on-chain without verifying its origin and content.     |
 

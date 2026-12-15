@@ -243,7 +243,7 @@
     "event_timestamp": {
       "type": "integer",
       "description": "Unix timestamp (seconds since epoch) of the event.",
-      "exclusiveMinimum": 0
+      "minimum": 0
     },
     "media_data": {
       "type": "string",
