@@ -4,6 +4,24 @@ All notable changes to the Location Protocol specification, its JSON Schema, and
 
 The version of the specification is in the [`VERSION`](VERSION) file, and payloads written for a version carry it in `lp_version`.
 
+## [0.3.1] - Unreleased
+
+No conforming 0.3.0 writer becomes non-conforming. Readers, decoders and payload formats gain the rules under **Added**, and some need to change:
+
+- A reader or validator that selects the schema by `lp_version` adds `0.3.1`. Its schema has the same rules as 0.3.0's.
+- A decoder or payload format that replaces the decoded `location` or `extensions` string with a value re-serialized from the parsed one keeps the decoded string instead, or `data` itself.
+- A reader that accepts only one number form in `location` or `extensions` accepts both. For example, a reader that reads `scaledCoordinates` `x`, `y` and `scale` only as integers also accepts whole-number floats such as `-1224194.0`.
+
+### Changed
+
+- **`lp_version` is `0.3.1`.** Payloads written for this release carry `"lp_version": "0.3.1"`, and are validated against the schema at tag `v0.3.1`. The schema accepts and rejects the same payloads as 0.3.0; only its `$id` and `lp_version` example change.
+- **RFC 8785 for the EAS `location` and `extensions` strings is a SHOULD.** 0.3.0 required writers to serialize an array or object `location`, and `extensions`, as RFC 8785 (JCS) canonical JSON. Writers now MUST write valid JSON, and SHOULD write it compact (without insignificant whitespace) and in RFC 8785 form. They SHOULD also write integers no larger than 2^53 − 1 in magnitude, the limit RFC 8785 already imposed, so that every reader gets the same value. A writer that follows 0.3.0 still conforms. Signatures and UIDs cover `data` as stored, so verification never depended on the canonical form. This amends two 0.3.0 entries: the Breaking item "The EAS `location` string is RFC 8785", and the Added item stating that in field-level EAS attestations any array or object value, such as `extensions`, is written as RFC 8785 JSON. See [Schema Registration](docs/spec-page/appendices/eas-integration.md#schema-registration).
+
+### Added
+
+- Readers, decoders and payload formats that carry an attestation's `location` or `extensions` must keep the decoded string unchanged, even when they also hold a parsed value, and must not write a re-serialized value in its place. A reader may hold a parsed value alongside the decoded string, for example to validate the payload or to index its geometry. Verifiers check a signature or UID against `data` as stored and must not rebuild either field from a parsed value.
+- Readers must not depend on member order, whitespace or number form in `location` or `extensions`. They treat numbers by value (`-74` and `-74.0` are the same number), and accept a whole-number value such as `-1224194.0` or `-1.224194E6` where an integer is expected, as in `scaledCoordinates` `x`, `y` and `scale`.
+
 ## [0.3.0] - 2026-12-15
 
 ### Breaking
@@ -80,6 +98,7 @@ Release candidate for 0.2.0. See the [release](https://github.com/DecentralizedG
 
 First published version. See the [release](https://github.com/DecentralizedGeo/location-protocol-spec/releases/tag/0.1.0).
 
+[0.3.1]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/v0.2.0-rc.1...v0.2.0
 [0.2.0-rc.1]: https://github.com/DecentralizedGeo/location-protocol-spec/compare/0.1.0...v0.2.0-rc.1

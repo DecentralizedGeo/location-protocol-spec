@@ -12,14 +12,14 @@ The following terms are used consistently throughout the specification. Precise 
 
 The primary fields include:
 
-- `lp_version`: The version of the Location Protocol specification the payload adheres to (e.g., `"0.3.0"`).
+- `lp_version`: The version of the Location Protocol specification the payload adheres to (e.g., `"0.3.1"`).
 - `srs`: The Spatial Reference System URI (e.g., `http://www.opengis.net/def/crs/OGC/1.3/CRS84`) that defines the coordinate system.
 - `location_type`: An identifier for the format of the `location` data (e.g., `coordinate-decimal+lon-lat`, `geojson-point`).
 - `location`: The geospatial data itself, formatted according to `location_type`.
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]

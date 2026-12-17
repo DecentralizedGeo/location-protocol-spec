@@ -70,7 +70,7 @@ This schema can be used for programmatic validation of Location Protocol payload
   "type": "object",
   "properties": {
     "lp_version": {
-      "description": "The specification version (e.g., '0.3.0').",
+      "description": "The specification version (e.g., '0.3.1').",
       "type": "string",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?![\\s\\S])"
     },
@@ -139,7 +139,7 @@ This example shows a correctly formatted payload using the `geojson-point` locat
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -154,7 +154,7 @@ The `srs` field may equivalently use the OGC URN scheme. Implementations MUST ac
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "urn:ogc:def:crs:OGC:1.3:CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -170,7 +170,7 @@ These examples demonstrate common validation errors.
 ```json
 // Invalid: Missing the required 'srs' field.
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "location_type": "geojson-point",
   "location": {
     "type": "Point",
@@ -195,7 +195,7 @@ These examples demonstrate common validation errors.
 ```json
 // Invalid: 'location' data (an array) does not match the 'geojson-point' location_type (expects an object).
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": [-103.771556, 44.967243]

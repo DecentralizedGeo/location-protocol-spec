@@ -22,7 +22,7 @@ interface LocationPayload {
 
 // Create a new payload instance
 const payload: LocationPayload = {
-  lp_version: "0.3.0",
+  lp_version: "0.3.1",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128], // [longitude, latitude]
@@ -54,7 +54,7 @@ from datetime import datetime, timezone
 
 # Create a payload as a Python dictionary
 payload = {
-    "lp_version": "0.3.0",
+    "lp_version": "0.3.1",
     "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
     "location_type": "coordinate-decimal+lon-lat",
     "location": [-74.0060, 40.7128],
@@ -87,7 +87,7 @@ A validated payload can be submitted as an attestation. The Ethereum Attestation
 
 The EAS SDK simplifies interaction with the EAS smart contracts. This example demonstrates creating an off-chain attestation, which is signed but not submitted on-chain. See [Off-chain Attestations](../appendices/eas-integration.md#off-chain-attestations) for its structure and how to verify it.
 
-It uses the field-level [reference schema](../appendices/eas-integration.md#schema-registration). `SchemaEncoder` matches values to schema fields by position, so they are passed in the order of the schema string, and a `location` that is not a string is written as RFC 8785 canonical JSON.
+It uses the field-level [reference schema](../appendices/eas-integration.md#schema-registration). `SchemaEncoder` matches values to schema fields by position, so they are passed in the order of the schema string, and a `location` that is not a string is written as JSON. The example uses RFC 8785 canonical JSON, the recommended form.
 
 ```typescript
 import {
@@ -158,7 +158,7 @@ async function createLocationAttestation(payload: LocationPayload) {
 
 // Payload from the first example (LocationPayload is defined there)
 createLocationAttestation({
-  lp_version: "0.3.0",
+  lp_version: "0.3.1",
   srs: "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   location_type: "coordinate-decimal+lon-lat",
   location: [-74.006, 40.7128],
@@ -196,7 +196,7 @@ contract LocationAttestor {
      * @param lpVersion The payload's lp_version.
      * @param srs The payload's srs.
      * @param locationType The payload's location_type.
-     * @param location The payload's location: RFC 8785 canonical JSON when
+     * @param location The payload's location: JSON, preferably RFC 8785, when
      * the value is not a string.
      * @return uid The UID of the newly created attestation.
      */
@@ -267,7 +267,7 @@ const schemaEncoder = new SchemaEncoder(
 );
 
 // Registered location types whose value is an array or an object, and is
-// therefore written to the schema as RFC 8785 JSON
+// therefore written to the schema as JSON (preferably RFC 8785)
 const JSON_LOCATION_TYPES = new Set([
   "coordinate-decimal+lon-lat",
   "coordinate-decimal+lat-lon",
@@ -292,6 +292,9 @@ function rebuildPayload(data: string): Record<string, unknown> {
           : value.toString()
         : value;
   }
+  // The parsed value is for validation only. Code that stores or passes the
+  // record on keeps the decoded string (or `data` itself), never a value
+  // re-serialized from the parsed one.
   if (
     typeof payload.location === "string" &&
     JSON_LOCATION_TYPES.has(payload.location_type as string)
@@ -324,7 +327,7 @@ function verifyPayload(data: string): boolean {
 // The attestation's data: attestation.data on-chain, or sig.message.data in
 // an off-chain attestation. Here it is encoded locally for the example.
 const data = schemaEncoder.encodeData([
-  { name: "lp_version", value: "0.3.0", type: "string" },
+  { name: "lp_version", value: "0.3.1", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
   { name: "location", value: "[-74.006,40.7128]", type: "string" },
@@ -394,7 +397,7 @@ Following best practices ensures your implementation is secure, efficient, and i
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
 | **Payloads**     | Validate payloads against the JSON Schema before encoding and attesting.                                                        | Don't create attestations with unvalidated or malformed payloads.                                |
 |                  | Use CIDs (Content Identifiers) in the `media_data` field to reference large files stored on IPFS or other decentralized storage. | Don't embed large binary data (e.g., images, videos) directly into the payload.                  |
-| **Encoding**     | Pass values to `SchemaEncoder` in the order of the schema string, and write a non-string `location` with an RFC 8785 library.   | Don't build the `location` string by hand or with a general-purpose JSON library.                |
+| **Encoding**     | Pass values to `SchemaEncoder` in the order of the schema string, and write a non-string `location`, and `extensions`, with an RFC 8785 library. | Avoid building the `location` or `extensions` string by hand. A general-purpose JSON library gives valid JSON, but not RFC 8785 form. |
 | **Attestations** | Prefer off-chain attestations for cost-effectiveness, especially for high-frequency data.                                       | Don't create on-chain attestations for every location update unless required for on-chain logic. |
 | **Security**     | Securely manage the private keys used for signing attestations using hardware wallets or secure enclaves.                       | Don't hardcode private keys or expose them in client-side applications.                          |
 | **Verification** | Verify the attester's address against a list of trusted sources before accepting an attestation's claims.                       | Don't blindly trust any attestation found on-chain without verifying its origin and content.     |

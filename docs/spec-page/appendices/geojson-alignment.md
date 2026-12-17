@@ -50,7 +50,7 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {

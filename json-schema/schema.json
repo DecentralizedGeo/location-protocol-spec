@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/refs/tags/v0.3.0/json-schema/schema.json",
+  "$id": "https://raw.githubusercontent.com/DecentralizedGeo/location-protocol-spec/refs/tags/v0.3.1/json-schema/schema.json",
   "title": "Location Protocol Payload",
   "description": "A complete schema for a Location Protocol record payload.",
   "type": "object",
@@ -137,7 +137,7 @@
       "type": "string",
       "description": "The version of the Location Protocol specification the payload follows: a Semantic Versioning 2.0.0 version (major.minor.patch), with an optional pre-release suffix such as -rc.1 and no build metadata.",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?![\\s\\S])",
-      "examples": ["0.3.0"]
+      "examples": ["0.3.1"]
     },
     "srs": {
       "type": "string",
