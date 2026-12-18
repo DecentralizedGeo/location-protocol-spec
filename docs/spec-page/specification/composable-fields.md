@@ -43,7 +43,7 @@ These fields can be added to any Location Payload to provide supplementary infor
 - **Description**: A JSON-encoded string containing structured metadata about the location as key-value pairs, or a CID/URI reference resolving to such data. This field enables rich, domain-specific attributes to be attached to location records (e.g., field observations, environmental monitoring data, logistics metadata). The term "attributes" aligns with GIS conventions where features have associated attribute tables.
 - **Constraints**:
     - When present, the value SHOULD be valid JSON or a valid CID/URI.
-    - A writer that turns an object into the `attributes` string follows the rules for [JSON in string fields](../appendices/eas-integration.md#schema-registration). Writers and parsers carry the string unchanged. A parser that validates it against `attributes_schema` parses it only for that check.
+    - A writer that turns an object into the `attributes` string writes it as JSON (see [Best practices for values](../implementation/workflow.md#best-practices-for-values)). Writers and parsers carry the string unchanged. A parser that validates it against `attributes_schema` parses it only for that check.
     - If `attributes_schema` is provided, the attributes MUST validate against that schema.
     - Parsers MAY skip validation if they don't support the referenced schema system.
 - **Examples**:
@@ -144,14 +144,6 @@ The two fields are flat rather than grouped under a parent object. Attestation l
     - To manage payload size and on-chain costs, a CID reference is RECOMMENDED over embedding large evidence directly, as for `media_data`.
 
 ---
-
-#### Migrating from `proof`
-
-Earlier versions of this specification grouped these fields under a `proof` object, as `proof.stamp_types` and `proof.stamps`. That object is **deprecated**:
-
-- `proof.stamp_types` maps to `stamp_type`, and `proof.stamps` maps to `stamp`.
-- The schema accepts `proof` in every 0.x version of this specification, and version 1.0.0 removes it. New payloads SHOULD NOT include it.
-- Parsers that find `proof` SHOULD read it as the equivalent flat fields and report a warning. If a payload carries both, the flat fields take precedence.
 
 ### Usage Patterns
 

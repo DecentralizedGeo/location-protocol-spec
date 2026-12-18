@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Location Protocol specification, its JSON Schema, and the examples and tooling that support them are recorded here. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). While the major version is `0`, a minor release may contain breaking changes, and a patch release may add rules that implementations must adopt, as long as every conforming payload, attestation and writer stays conforming; each one is listed under **Breaking** with what to change.
+All notable changes to the Location Protocol specification, its JSON Schema, and the examples and tooling that support them are recorded here. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). While the major version is `0`, a minor release may contain breaking changes, and a patch release may add, tighten or relax rules, as long as every conforming payload, attestation and writer stays conforming. A record that claims a version is judged by the latest released patch of that minor version. Every rule that implementations must adopt is listed under **Breaking** with what to change.
 
 The version of the specification is in the [`VERSION`](VERSION) file, and payloads written for a version carry it in `lp_version`.
 
@@ -8,23 +8,28 @@ The version of the specification is in the [`VERSION`](VERSION) file, and payloa
 
 ### Breaking
 
-No conforming 0.3.0 payload, attestation or writer becomes non-conforming, so this is a patch release (see [Semantic Versioning](docs/spec-page/specification/schemas.md#semantic-versioning)). Some readers need the changes below.
+This is a patch release (see [Semantic Versioning](docs/spec-page/specification/schemas.md#semantic-versioning)). It mostly removes rules. The one new writer rule, on `scaledCoordinates`, could only affect a JSON payload: an EAS string already held integers under 0.3.0's RFC 8785, and no known writer writes whole-number floats there.
 
-- A reader or validator that selects the schema by `lp_version` adds `0.3.1`. Its schema has the same rules as 0.3.0's.
-- A reader that accepts only one number form in a JSON string field accepts both. For example, a reader that reads `scaledCoordinates` `x`, `y` and `scale` only as integers also accepts whole-number floats such as `-1224194.0`.
-- Code that stores or passes on an attestation, and replaced the decoded `location` or `extensions` string with one re-written from the parsed value, keeps `data` or the decoded string instead.
+- A reader or validator that selects the schema by `lp_version` adds `0.3.1`.
+- Writers write `scaledCoordinates` `x`, `y` and `scale` as JSON integers, with no fraction or exponent (`10000`, not `10000.0`). See [Location Types](docs/spec-page/specification/location-types.md).
 
 ### Added
 
-- Anything that stores or passes on an attestation MUST keep `data`, or the decoded strings, as received, never a string re-written from the parsed value. Verifiers compute the UID and check the signature from `data` as stored.
-- Readers parse a JSON string field and read numbers by value: `-74` and `-74.0` are the same number, and a whole number such as `-1224194.0` is accepted where an integer is expected (`scaledCoordinates` `x`, `y` and `scale`).
-- Schema test cases for `scaledCoordinates` with whole-number floats.
+- **Best practices for values.** The [Implementation Workflow](docs/spec-page/implementation/workflow.md#best-practices-for-values) guide has one section of advice on writing, reading, storing and verifying values: write JSON with a standard JSON library, compact, with finite numbers and integers within ±(2^53 − 1); parse JSON string fields before comparing them; decode `data` with the schema string, which the `SchemaRegistry` returns for the schema UID; keep `data`, and the off-chain envelope, as received; verify from `data` as stored and never re-encode it. These are advice, not conformance rules.
 
 ### Changed
 
-- **`lp_version` is `0.3.1`.** Payloads written for this release carry `"lp_version": "0.3.1"`, and are validated against the schema at tag `v0.3.1`. The schema accepts and rejects the same payloads as 0.3.0; only its `$id` and `lp_version` example change.
-- **RFC 8785 (JCS) is no longer part of the specification.** 0.3.0 required writers to serialize an array or object `location`, and `extensions`, as RFC 8785 canonical JSON. Writers now write them, and every other JSON string field, as valid JSON with no duplicate member names, and SHOULD write it compact and keep integers within ±(2^53 − 1). Nothing in the specification relies on one value giving one string: to compare or deduplicate locations, parse them first. Signatures and UIDs cover `data` as stored. This amends three 0.3.0 entries: the Breaking item "The EAS `location` string is RFC 8785", the Added item stating that in field-level EAS attestations any array or object value, such as `extensions`, is written as RFC 8785 JSON, and the Changed item that `attributes` should use RFC 8785 form. The examples use `JSON.stringify` in place of `canonicalize`. See [Schema Registration](docs/spec-page/appendices/eas-integration.md#schema-registration).
-- **The EAS schema rules are shorter.** They are now in four parts: fields with no value, JSON in string fields, other values, and reading an attestation. Readers also parse the deprecated `proof`. The advice that writers SHOULD write an application-defined value rather than an empty one, where a field applies but has no value, is dropped.
+- **`lp_version` is `0.3.1`.** Payloads written for this release carry `"lp_version": "0.3.1"`, and are validated against the schema at tag `v0.3.1`. The schema no longer defines `proof` (see Removed); otherwise only its `$id` and `lp_version` example change.
+- **RFC 8785 (JCS) is no longer part of the specification.** 0.3.0 required writers to serialize an array or object `location`, and `extensions`, as RFC 8785 canonical JSON. Writers now write them as JSON, and the specification prescribes no form. Nothing in the specification relies on one value giving one string, and signatures and UIDs cover `data` as stored. This amends three 0.3.0 entries: the Breaking item "The EAS `location` string is RFC 8785", the Added item stating that in field-level EAS attestations any array or object value, such as `extensions`, is written as RFC 8785 JSON, and the Changed item that `attributes` should use RFC 8785 form. The examples use `JSON.stringify` in place of `canonicalize`.
+- **The EAS schema rules are two short rules.** Writers write the zero value for a field the payload leaves out, and write an array or object value as JSON, which readers parse back. Everything else moves to the best-practices section. These 0.3.0 rules are dropped or become advice: readers MUST treat `""` in `extensions` as `{}`; a zero value means the field has no value (readers now read the value as written); readers MUST keep every field they decode (the appendix still says they keep application fields as decoded); writers MUST NOT trim or normalize a string; strings MUST be valid Unicode; and writers SHOULD write an application-defined value rather than an empty one where a field applies but has no value. `attributes` keeps its 0.3.0 rule: it SHOULD be valid JSON or a CID/URI. See [Schema Registration](docs/spec-page/appendices/eas-integration.md#schema-registration).
+- **Patch releases may relax rules.** While the major version is `0`, a patch may add, tighten or relax rules, as long as every conforming payload, attestation and writer stays conforming. A record that claims `X.Y.Z` is judged by the latest released `X.Y.*` patch, and a reader that doesn't know `X.Y.Z` may validate it with the latest `X.Y` schema it knows. See [Semantic Versioning](docs/spec-page/specification/schemas.md#semantic-versioning).
+- **Troubleshooting a signature failure** now says to verify against `data` as stored, never re-encoded from payload values.
+- **Envelope integers.** The rule that writers MUST NOT write `chainId`, `time` or `expirationTime` as a JSON number greater than 2^53 − 1 is dropped. Writers still SHOULD write them as strings of decimal digits, and verifiers still accept either form.
+- **Verifying and decoding are explained.** The EAS appendix says that checking the signature and UID needs only the envelope and `data`, that decoding needs the schema string and where to get it, what EAS adds to the EIP-712 signature, and that a verifier which checks a file against its own `signer` shows only that the file is consistent. The workflow diagram and step 5 include decoding, and the on-chain example fetches the schema string with `getSchema`.
+
+### Removed
+
+- **The deprecated `proof` object.** No known payload or EAS schema uses it. The schema no longer defines it, and the migration section and the EAS references are gone. The schema allows properties it doesn't define, so a payload that still carries `proof` validates. This amends the 0.3.0 Breaking item that the schema accepts `proof` in every 0.x version.
 
 ## [0.3.0] - 2026-12-15
 

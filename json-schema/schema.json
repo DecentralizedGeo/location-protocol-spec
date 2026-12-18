@@ -38,9 +38,6 @@
     "stamp": {
       "$ref": "#/definitions/stamp"
     },
-    "proof": {
-      "$ref": "#/definitions/proof"
-    },
     "extensions": {
       "type": "object",
       "description": "An object for custom, non-standard fields."
@@ -270,15 +267,6 @@
     "stamp": {
       "type": "string",
       "description": "Stamp evidence (typically Base64 encoded), or a CID/URI reference to it, as defined by stamp_type."
-    },
-    "proof": {
-      "type": "object",
-      "description": "Deprecated: replaced by the top-level stamp_type and stamp fields (proof.stamp_types maps to stamp_type, proof.stamps to stamp). Accepted for backward compatibility in every 0.x version of the specification and removed in 1.0.0. New payloads SHOULD NOT include it.",
-      "properties": {
-        "stamp_types": { "type": "string" },
-        "stamps": { "type": "string" }
-      },
-      "required": ["stamp_types", "stamps"]
     }
   }
 }

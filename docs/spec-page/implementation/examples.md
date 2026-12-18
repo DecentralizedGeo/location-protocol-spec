@@ -281,7 +281,7 @@ function rebuildPayload(data: string): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const item of schemaEncoder.decodeData(data)) {
     const value = item.value.value;
-    // Keep every field: a zero value ("" or 0n) means the field has no value.
+    // Keep every field, including zero values ("" or 0n).
     // uint256 fields, such as event_timestamp, decode as bigint; keep values
     // above 2^53 - 1 as strings rather than rounding them.
     payload[item.name] =
@@ -299,12 +299,9 @@ function rebuildPayload(data: string): Record<string, unknown> {
   ) {
     payload.location = JSON.parse(payload.location);
   }
-  // extensions and the deprecated proof also hold JSON; "" in extensions is {}
-  if (payload.extensions === "") payload.extensions = {};
-  for (const name of ["extensions", "proof"]) {
-    if (typeof payload[name] === "string" && payload[name] !== "") {
-      payload[name] = JSON.parse(payload[name] as string);
-    }
+  // extensions also holds JSON
+  if (typeof payload.extensions === "string") {
+    payload.extensions = JSON.parse(payload.extensions);
   }
   return payload;
 }

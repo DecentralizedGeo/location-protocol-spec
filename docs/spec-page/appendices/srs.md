@@ -1,4 +1,4 @@
-## Appendix: Spatial Reference Systems, URI Identifiers, and Coordinate Order
+## Spatial Reference Systems, URI Identifiers, and Coordinate Order
 
 This appendix provides authoritative guidance on the use of Spatial Reference System (SRS) and Coordinate Reference System (CRS) identifiers within the Location Protocol. It establishes formal procedures for CRS selection, the deprecation of legacy shorthand codes, the use of URI and URN identifiers, and the handling of coordinate order to ensure unambiguous interpretation of spatial data.
 

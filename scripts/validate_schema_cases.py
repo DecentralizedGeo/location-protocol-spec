@@ -183,8 +183,8 @@ def check_must_reject(validator: Draft7Validator) -> List[str]:
 
 # Whole payloads the schema must accept, without lp_version, which is added from
 # the VERSION file. Every registered location type, the boundaries of
-# scaledCoordinates and event_timestamp, extensions, empty optional fields and a
-# deprecated proof object. A schema that drops a location-type branch, or
+# scaledCoordinates and event_timestamp, extensions and empty optional fields.
+# A schema that drops a location-type branch, or
 # rejects a field the protocol defines, fails here.
 PAYLOAD_MUST_ACCEPT = [('coordinate-decimal-minimal',
   {'srs': CRS84,
@@ -256,11 +256,6 @@ PAYLOAD_MUST_ACCEPT = [('coordinate-decimal-minimal',
   {'srs': CRS84,
    'location_type': 'scaledCoordinates',
    'location': {'x': -24, 'y': -25, 'scale': 1000000}}),
- # Readers read numbers by value, so whole-number floats count as integers.
- ('scaled-coordinates-whole-number-floats',
-  {'srs': CRS84,
-   'location_type': 'scaledCoordinates',
-   'location': {'x': -1224194.0, 'y': 3.77749e5, 'scale': 10000.0}}),
  ('float-width-float16',
   {'srs': CRS84,
    'location_type': 'coordinate-decimal+lon-lat',
@@ -350,12 +345,6 @@ PAYLOAD_MUST_ACCEPT = [('coordinate-decimal-minimal',
    'location_type': 'coordinate-decimal+lon-lat',
    'location': [-74.006, 40.7128],
    'extensions': {'large_integer': 1152921504606846976}}),
- ('deprecated-proof-object',
-  {'srs': CRS84,
-   'location_type': 'geojson-point',
-   'location': {'type': 'Point', 'coordinates': [-122.4194, 37.7749]},
-   'proof': {'stamp_types': 'proofmode',
-             'stamps': 'bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku'}}),
  ('empty-optional-fields',
   {'srs': CRS84,
    'location_type': 'coordinate-decimal+lon-lat',
