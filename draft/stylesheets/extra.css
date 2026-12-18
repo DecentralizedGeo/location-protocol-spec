@@ -96,3 +96,100 @@
     white-space: nowrap;
     word-break: normal;
 }
+
+/* Theme: Zensical's modern look, with a navy header and deep indigo dark mode */
+
+/* Body text a little larger than modern's 0.75rem (classic used 0.8rem) */
+.md-typeset {
+    font-size: .8rem;
+}
+
+/* Dark mode: deep indigo (#141524), in the header's color family, in place
+   of modern's near-black. Hue 236 also tints the theme's other dark-mode
+   grays (text, borders) toward the same blue. Light mode stays white. */
+[data-md-color-scheme="slate"] {
+    --md-hue: 236deg;
+    --md-default-bg-color:          hsla(var(--md-hue), 30%, 11%, 1);
+    --md-default-bg-color--light:   hsla(var(--md-hue), 30%, 11%, 0.54);
+    --md-default-bg-color--lighter: hsla(var(--md-hue), 30%, 11%, 0.26);
+    --md-default-bg-color--lightest: hsla(var(--md-hue), 30%, 11%, 0.07);
+    --md-code-bg-color:             hsla(var(--md-hue), 28%, 19%, 1);
+    --md-footer-bg-color:           hsla(var(--md-hue), 30%, 8%, 0.87);
+    --md-footer-bg-color--dark:     hsla(var(--md-hue), 30%, 6%, 1);
+}
+
+/* Header: the navy at the logo's edge (#000032), the same in light and dark
+   mode. Slightly see-through, with modern's blur, so content scrolling under
+   it shows faintly. Header text and controls use light colors in both modes. */
+.md-header {
+    background-color: rgba(0, 0, 50, 0.9);
+    -webkit-backdrop-filter: blur(.4rem);
+    backdrop-filter: blur(.4rem);
+    color: #fff;
+    --md-default-fg-color:          hsla(0, 0%, 100%, 1);
+    --md-default-fg-color--light:   hsla(0, 0%, 100%, 0.7);
+    --md-default-fg-color--lighter: hsla(0, 0%, 100%, 0.3);
+    --md-default-fg-color--lightest: hsla(0, 0%, 100%, 0.12);
+}
+
+/* Over the dark page the navy can be more see-through and still read as
+   #000032; over the white page it needs more, or it turns light purple. */
+[data-md-color-scheme="slate"] .md-header {
+    background-color: rgba(0, 0, 50, 0.8);
+}
+
+/* The "Ctrl+K" chip in the search box: a faint light chip on the navy,
+   in place of the page background color it uses by default */
+.md-header .md-search__button::after {
+    background-color: hsla(0, 0%, 100%, 0.12);
+}
+
+/* Note boxes (admonitions). Modern draws them as a faint tint with small
+   text; give them a colored left edge, body-sized text, and in dark mode a
+   stronger tint, so they stand out from the page. --lp-admonition holds
+   each type's color. */
+.md-typeset .admonition,
+.md-typeset details {
+    --lp-admonition: #448aff;
+    font-size: .7rem;
+    border-left: .2rem solid var(--lp-admonition);
+}
+[data-md-color-scheme="slate"] .md-typeset .admonition,
+[data-md-color-scheme="slate"] .md-typeset details {
+    background-color: color-mix(in srgb, var(--lp-admonition) 16%, transparent);
+}
+.md-typeset :is(.admonition, details):is(.abstract, .summary, .tldr) { --lp-admonition: #00b0ff; }
+.md-typeset :is(.admonition, details):is(.info, .todo) { --lp-admonition: #00b8d4; }
+.md-typeset :is(.admonition, details):is(.tip, .hint, .important) { --lp-admonition: #00bfa5; }
+.md-typeset :is(.admonition, details):is(.success, .check, .done) { --lp-admonition: #00c853; }
+.md-typeset :is(.admonition, details):is(.question, .help, .faq) { --lp-admonition: #64dd17; }
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) { --lp-admonition: #ff9100; }
+.md-typeset :is(.admonition, details):is(.failure, .fail, .missing) { --lp-admonition: #ff5252; }
+.md-typeset :is(.admonition, details):is(.danger, .error) { --lp-admonition: #ff1744; }
+.md-typeset :is(.admonition, details).bug { --lp-admonition: #f50057; }
+.md-typeset :is(.admonition, details).example { --lp-admonition: #7c4dff; }
+.md-typeset :is(.admonition, details):is(.quote, .cite) { --lp-admonition: #9e9e9e; }
+
+/* Footer: the bottom bar ("Made with Zensical") in the header's navy, in
+   both modes, so the page is framed top and bottom. Modern draws it as a
+   light wash over the page, which turned grayish purple on indigo. */
+.md-footer-meta {
+    background-color: #000032;
+    color: #fff;
+    --md-default-fg-color:          hsla(0, 0%, 100%, 1);
+    --md-default-fg-color--light:   hsla(0, 0%, 100%, 0.7);
+    --md-default-fg-color--lighter: hsla(0, 0%, 100%, 0.3);
+    --md-default-fg-color--lightest: hsla(0, 0%, 100%, 0.12);
+}
+
+/* Primary buttons (e.g. "Back to Specification Overview"): the header's
+   navy (#000032) in light mode, in place of the theme's indigo. In dark
+   mode that navy sinks into the indigo page, so it uses steel navy
+   (#323567): the page's own hue, lighter. */
+.md-typeset .md-button--primary {
+    background-color: #000032;
+    color: #fff;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+    background-color: #323567;
+}
