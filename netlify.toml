@@ -7,3 +7,28 @@
 [build]
   command = "echo 'Prebuilt by mike; nothing to build'"
   publish = "."
+
+# Unversioned links (e.g. /specification/data-model/) go to the same page in
+# the latest version. 302, not 301: "latest" moves with each minor release and
+# browsers cache a 301 indefinitely. Only the top-level sections are matched,
+# not /*, so a missing page inside a version folder still 404s instead of
+# looping. Add a rule here if a new top-level section is added to the nav.
+[[redirects]]
+  from = "/introduction/*"
+  to = "/latest/introduction/:splat"
+  status = 302
+
+[[redirects]]
+  from = "/specification/*"
+  to = "/latest/specification/:splat"
+  status = 302
+
+[[redirects]]
+  from = "/implementation/*"
+  to = "/latest/implementation/:splat"
+  status = 302
+
+[[redirects]]
+  from = "/appendices/*"
+  to = "/latest/appendices/:splat"
+  status = 302
