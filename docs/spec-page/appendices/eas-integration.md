@@ -73,7 +73,7 @@ const schemaString =
 ```
 
 - `lp_version` is the semantic version string (e.g., `"0.3.1"`), as required by the [data model](../specification/data-model.md).
-- `location` is the payload's `location` value. When the location type's value is an array or an object, writers MUST serialize it as valid JSON. They SHOULD write it without insignificant whitespace, and SHOULD write it in the canonical form of the JSON Canonicalization Scheme (JCS, [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)) so that the same value gives the same string across writers. JCS output is always compact. For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. JCS removes all insignificant whitespace, sorts object members by the UTF-16 code units of their names at every level, writes numbers as ECMAScript does (`-74.006`, not `-74.0060`; `-74`, not `-74.0`; `1e-7`, not `1e-07`), and escapes only the characters that JSON requires. Sorting keys with a general-purpose JSON library is not enough for JCS: libraries differ in how they write numbers and in how they order non-ASCII keys. Use an RFC 8785 library, such as `canonicalize` for JavaScript. Verification does not depend on this form, because a signature or UID covers `data` as stored (see [What an Attestation Covers](#what-an-attestation-covers)), and readers do not depend on it either (see the reader rules below).
+- `location` is the payload's `location` value. For the location types whose value is an array or an object (the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`), it holds that value as JSON, for example `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"type":"Point","coordinates":[-103.771556,44.967243]}'` for `geojson-point`. See **JSON in string fields** below.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
 
@@ -86,17 +86,20 @@ const extendedSchemaString =
 
 A schema field for a base or composable field MUST use the payload field's name and the type listed for it: `uint256` for `event_timestamp`, `string` for every other field. Any other schema field is the application's own, and readers keep it as decoded.
 
-ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`, and `"{}"` for `extensions`, whose value is a JSON object. Writers SHOULD include in their schema only the optional fields they use. Where a field applies but has no value, they SHOULD write an explicit value that their application defines rather than an empty one.
+**Fields with no value.** ABI encoding can't leave a field out, so an attestation has a value for every field in its schema. Writers SHOULD include in their schema only the optional fields they use. When a payload leaves out a field that the schema includes, writers MUST write its zero value: `0` for a `uint256`, `""` for a `string`, and `"{}"` for `extensions`. Readers treat a zero value as the field not being provided, and treat `""` in `extensions` as `{}`.
 
-Readers MUST keep every field they decode, including fields the Location Protocol does not define. A zero value (`""` or `0`) means the field has no value; for rules that apply when a field is provided, such as validating `attributes` against `attributes_schema`, a field with no value counts as not provided.
+**JSON in string fields.** A payload value that is an array or an object is written to a `string` schema field as JSON. That covers `location` for the location types above, `extensions`, and the deprecated `proof`.
 
-A payload value that is an array or an object is written to a `string` schema field as valid JSON, which writers SHOULD write compact and in RFC 8785 form, as described for `location` above, and readers parse it back. This covers `location` for the array and object location types, and `extensions` when a schema includes it. Readers MUST treat `""` in `extensions` as `{}`.
+- Writers MUST write valid JSON with no duplicate member names, and SHOULD write it without whitespace between tokens. They SHOULD keep integers within ±(2^53 − 1), the range in which an IEEE 754 double holds every integer exactly.
+- Readers parse the string as JSON and read numbers by value: `-74` and `-74.0` are the same number, and a whole number such as `-1224194.0` is accepted where an integer is expected (`scaledCoordinates` `x`, `y` and `scale`).
 
-Writers MUST pass every other value as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value, converting a whole-number float such as `1732552800.0`. In particular, they MUST NOT trim or normalize a string, and they SHOULD NOT write strings with leading or trailing whitespace in the first place. Strings MUST be valid Unicode, because ABI encoding writes them as UTF-8. An attestation records only the fields its schema includes: a payload field the schema leaves out is not carried or signed.
+The same applies to `attributes` when it holds JSON.
 
-To rebuild the payload from an attestation, readers decode `data` with the schema string, parse `extensions` as JSON, and parse `location` as JSON when the location type's value is an array or an object: the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`. For the other registered types, `location` is used as it is. A [custom location type](../specification/location-types.md)'s definition says which applies; a reader that doesn't know a custom location type keeps `location` as the decoded string. The rebuilt payload is a parsed copy: readers keep the decoded strings alongside it, as the next paragraph requires.
+**Other values.** Writers MUST pass every other value as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value, converting a whole-number float such as `1732552800.0`. They MUST NOT trim or normalize a string, and SHOULD NOT write strings with leading or trailing whitespace in the first place. Strings MUST be valid Unicode, because ABI encoding writes them as UTF-8. A payload field the schema leaves out is not carried or signed.
 
-Readers, decoders and payload formats that carry an attestation's `location` or `extensions` MUST keep the decoded string unchanged, including when they also hold a parsed value, and MUST NOT write a re-serialized value in its place. A reader MAY hold a parsed value alongside the decoded string, for example to validate the payload or to index its geometry; anything that stores or passes on the record keeps the decoded string, or `data` itself. Verifiers check a signature or UID against `data` as stored and MUST NOT rebuild either field from a parsed value. Readers MUST NOT depend on member order, whitespace or number form in either field: they parse it and treat numbers by value, so `-74` and `-74.0` are the same number, and a whole-number value such as `-1224194.0` or `-1.224194E6` is accepted where an integer is expected (`scaledCoordinates` `x`, `y` and `scale`). So that every reader gets the same value, writers SHOULD write integers no larger than 2^53 − 1 in magnitude, the largest that an IEEE 754 double holds exactly, which is also the limit RFC 8785 works within.
+**Reading an attestation.** Readers decode `data` with the schema string. Then they parse `extensions` and `proof`, and they parse `location` when its type holds JSON (see above). Other registered types are used as decoded. A [custom location type](../specification/location-types.md)'s definition says which applies, and a reader that doesn't know the type keeps `location` as the decoded string. Readers MUST keep every field they decode, including fields the Location Protocol doesn't define.
+
+The parsed payload is a view for validating and indexing. It doesn't replace `data`. Anything that stores or passes on an attestation MUST keep `data`, or the decoded strings, as received, never a string re-written from the parsed value. Verifiers compute the UID and check the signature from `data` as stored (see [What an Attestation Covers](#what-an-attestation-covers)).
 
 **2. Register the Schema**
 
@@ -145,14 +148,13 @@ The `SchemaEncoder` class is used to encode the structured payload data into a f
 
 ```typescript
 import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
-import canonicalize from "canonicalize"; // RFC 8785 (JCS)
 
 // 1. Define the data payload matching the schema, in the schema string's order
 const locationPayload = [
   { name: "lp_version", value: "0.3.1", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
-  { name: "location", value: canonicalize([-103.771556, 44.967243])!, type: "string" },
+  { name: "location", value: JSON.stringify([-103.771556, 44.967243]), type: "string" },
 ];
 
 // 2. Initialize the SchemaEncoder with the schema string
