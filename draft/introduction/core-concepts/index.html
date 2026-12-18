@@ -1193,13 +1193,13 @@
 <p><strong>Location Payload</strong>: The core data structure containing the location information itself, along with essential metadata. It includes required base fields that ensure the data is unambiguous and parsable.</p>
 <p>The primary fields include:</p>
 <ul>
-<li><code>lp_version</code>: The version of the Location Protocol specification the payload adheres to (e.g., <code>"0.3.0"</code>).</li>
+<li><code>lp_version</code>: The version of the Location Protocol specification the payload adheres to (e.g., <code>"0.3.1"</code>).</li>
 <li><code>srs</code>: The Spatial Reference System URI (e.g., <code>http://www.opengis.net/def/crs/OGC/1.3/CRS84</code>) that defines the coordinate system.</li>
 <li><code>location_type</code>: An identifier for the format of the <code>location</code> data (e.g., <code>coordinate-decimal+lon-lat</code>, <code>geojson-point</code>).</li>
 <li><code>location</code>: The geospatial data itself, formatted according to <code>location_type</code>.</li>
 </ul>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.3.0"</span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"lp_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.3.1"</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">"srs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://www.opengis.net/def/crs/OGC/1.3/CRS84"</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">"location_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"coordinate-decimal+lon-lat"</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">"location"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-103.771556</span><span class="p">,</span><span class="w"> </span><span class="mf">44.967243</span><span class="p">]</span>
