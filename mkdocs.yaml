@@ -8,6 +8,9 @@ site_url: https://spec.decentralizedgeo.org/
 theme:
   name: material
   custom_dir: overrides
+  # Zensical's modern look (Inter font, bold headings). stylesheets/extra.css
+  # brings back the 0.2 site's backgrounds and sets the header color.
+  variant: modern
   logo: https://avatars.githubusercontent.com/u/199006257?s=200&v=4
   palette:
     # - media: "(prefers-color-scheme)"
