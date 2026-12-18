@@ -4,7 +4,7 @@ All notable changes to the Location Protocol specification, its JSON Schema, and
 
 The version of the specification is in the [`VERSION`](VERSION) file, and payloads written for a version carry it in `lp_version`.
 
-## [0.3.1] - Unreleased
+## [0.3.1] - 2026-12-18
 
 ### Breaking
 
