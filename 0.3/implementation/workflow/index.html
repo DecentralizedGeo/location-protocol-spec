@@ -718,6 +718,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#best-practices-for-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Best practices for values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#troubleshooting-guide" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -994,6 +1005,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#best-practices-for-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Best practices for values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#troubleshooting-guide" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1099,7 +1121,7 @@
 <h2 id="implementation-workflow">Implementation Workflow</h2>
 <p>The end-to-end process involves preparing a standards-compliant data payload, mapping it to an EAS schema, signing it as an attestation, on-chain or off-chain, and finally, verifying it.</p>
 <h3 id="workflow-diagram">Workflow Diagram</h3>
-<p>The following diagram illustrates the complete attestation lifecycle, including local (synchronous) and on-chain (asynchronous) verification paths.</p>
+<p>The following diagram illustrates the complete attestation lifecycle, including local (synchronous) and on-chain (asynchronous) verification paths, and the decoding step that turns a verified attestation into its Location Payload.</p>
 <pre class="mermaid"><code>graph TD
     A[Data Preparation: Create Location Payload] --&gt; B{Schema Validation};
     B -- Success --&gt; S{Sign the record?};
@@ -1109,8 +1131,14 @@
     C --&gt; E{Signing and Submission};
     E -- Off-chain --&gt; F[EIP-712 signature];
     E -- On-chain --&gt; G[attest transaction];
-    F --&gt; I[Verify locally: check the signature and the record];
-    G --&gt; J[Verify on-chain: query the attestation service];</code></pre>
+    F --&gt; I[Verify locally: envelope, domain, UID, signature];
+    G --&gt; J[Verify on-chain: getAttestation, not revoked, expected attester];
+    I --&gt; K[Decode data with the schema string];
+    J --&gt; K;
+    R[(SchemaRegistry: getSchema by schema UID)] -.-&gt; K;
+    K --&gt; L{Payload valid against the LP schema?};
+    L -- Yes --&gt; M[Verified Location Record: attester, time, recipient, and the Location Payload];
+    L -- No --&gt; N[Reject: signed, but not a valid Location Record];</code></pre>
 <h3 id="workflow-steps">Workflow Steps</h3>
 <p>Follow these procedures to create and verify a location attestation. Signing is optional: an unsigned Location Record is the validated payload itself, and stops after step 2.</p>
 <p><strong>1. Data Preparation</strong>
@@ -1128,8 +1156,8 @@ Before proceeding, validate your payload against the official Location Protocol 
 <p><strong>3. Map Fields to the EAS Schema</strong>
 Map each payload field to the schema field of the same name, as described in <a href="../../appendices/eas-integration/#schema-registration">Schema Registration</a> and <a href="../../appendices/eas-integration/#attestation-creation">Attestation Creation</a>:</p>
 <ul>
-<li>Serialize a <code>location</code> that is not a string as RFC 8785 canonical JSON.</li>
-<li>Give each optional field that the schema includes and the payload omits its zero value (<code>0</code> or <code>""</code>).</li>
+<li>Serialize a non-string <code>location</code>, and <code>extensions</code>, as JSON (see <a href="#best-practices-for-values">Best practices for values</a>).</li>
+<li>Give each optional field that the schema includes and the payload omits its zero value (<code>0</code>, <code>""</code>, or <code>"{}"</code> for <code>extensions</code>).</li>
 <li>Pass the values to the EAS SDK's <code>SchemaEncoder</code> in the order of the registered schema string. It ABI-encodes them into the attestation's <code>data</code>.</li>
 </ul>
 <p><strong>4. Signing and Submission</strong>
@@ -1142,7 +1170,7 @@ How the record is signed depends on how it is carried.</p>
 <p><strong>5. Verification</strong>
 Verification confirms the authenticity and integrity of a signed Location Record. It can be done locally for immediate checks, or by querying the blockchain.</p>
 <ul>
-<li><strong>Local verification of an off-chain EAS attestation</strong>: Make the checks in <a href="../../appendices/eas-integration/#verifying-an-off-chain-attestation">Verifying an Off-chain Attestation</a>: envelope, domain, UID, signature against an attester address the verifier trusts, and that <code>data</code> decodes, with the schema string whose UID matches the attestation's <code>schema</code>, to a valid Location Payload. This needs no network call.</li>
+<li><strong>Local verification of an off-chain EAS attestation</strong>: Make the checks in <a href="../../appendices/eas-integration/#verifying-an-off-chain-attestation">Verifying an Off-chain Attestation</a>: envelope, domain, UID, and signature against an attester address the verifier trusts. This needs no network call.</li>
 <li>
 <p><strong>On-chain verification</strong>:</p>
 <ol>
@@ -1150,6 +1178,29 @@ Verification confirms the authenticity and integrity of a signed Location Record
 <li>Confirm that the attestation exists on-chain, is not revoked, and was made by the expected attester address.</li>
 </ol>
 </li>
+<li>
+<p><strong>Decoding</strong>: For either kind, decode <code>data</code> with the schema string for the attestation's <code>schema</code>, and validate the rebuilt payload against the Location Protocol schema (see <a href="../../appendices/eas-integration/#what-an-attestation-covers">What an Attestation Covers</a>).</p>
+</li>
+</ul>
+<h3 id="best-practices-for-values">Best practices for values</h3>
+<p>These practices keep records easy to read in any language. They are advice, not conformance rules.</p>
+<p><strong>Writing</strong></p>
+<ul>
+<li>Write an array or object value (a JSON <code>location</code>, <code>extensions</code>, or <code>attributes</code> built from an object) with a standard JSON library, from the value itself, not by hand. Write it compact, with no whitespace between tokens.</li>
+<li>Write only finite numbers (no <code>NaN</code> or <code>Infinity</code>), and keep integers within ±(2^53 − 1), the range that every JSON parser reads exactly.</li>
+<li>Write strings without leading or trailing whitespace, and pass them on unchanged. Strings must be valid Unicode, because ABI encoding writes them as UTF-8.</li>
+<li>In an EAS schema, include only the optional fields you use. For a <code>uint256</code> field, convert a whole-number float such as <code>1732552800.0</code> to the integer.</li>
+</ul>
+<p><strong>Reading</strong></p>
+<ul>
+<li>Parse a JSON string field before you compare or deduplicate values. Two attestations of the same value may hold different strings, such as <code>[-74,40.7]</code> and <code>[-74.0, 40.7]</code>.</li>
+<li>A zero value (<code>0</code>, <code>""</code>, <code>"{}"</code>) is usually what a writer wrote for a field its payload left out.</li>
+<li>To read the fields, decode <code>data</code> with the schema string (see <a href="../../appendices/eas-integration/#what-an-attestation-covers">What an Attestation Covers</a>).</li>
+</ul>
+<p><strong>Storing and verifying</strong></p>
+<ul>
+<li>Keep <code>data</code> as received, and for an off-chain attestation the whole signed envelope. Store parsed values alongside them, never instead of them. The UID and the signature are computed from those bytes.</li>
+<li>Verify from <code>data</code> as stored. Never re-encode it from payload values: the same values can encode to different bytes.</li>
 </ul>
 <h3 id="troubleshooting-guide">Troubleshooting Guide</h3>
 <p>Refer to this guide for common failure modes and their resolutions.</p>
@@ -1169,13 +1220,13 @@ Verification confirms the authenticity and integrity of a signed Location Record
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Encoding Mismatch</strong></td>
-<td style="text-align: left;">Values passed to <code>SchemaEncoder</code> out of schema order, or with names or types that differ from the schema string. A <code>location</code> serialized without RFC 8785.</td>
-<td style="text-align: left;">1. Pass the values in the order of the registered schema string, with its names and types. <br> 2. Serialize a non-string <code>location</code> with an RFC 8785 library, not a general-purpose JSON library.</td>
+<td style="text-align: left;">Values passed to <code>SchemaEncoder</code> out of schema order, or with names or types that differ from the schema string. A <code>location</code> or <code>extensions</code> value that is not valid JSON.</td>
+<td style="text-align: left;">1. Pass the values in the order of the registered schema string, with its names and types. <br> 2. Serialize a non-string <code>location</code>, and <code>extensions</code>, as valid JSON with a JSON library.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Signature Verification Failure</strong></td>
 <td style="text-align: left;">The data signed does not exactly match the data being verified. The wrong private key was used.</td>
-<td style="text-align: left;">1. Check what the signature covers (<a href="../../appendices/eas-integration/#what-an-attestation-covers">What an Attestation Covers</a>): the EIP-712 attestation message, including the ABI-encoded <code>data</code>. <br> 2. Ensure the exact same schema and field values are used for both signing and verification. <br> 3. Verify the signer's address corresponds to the private key used to create the signature.</td>
+<td style="text-align: left;">1. Check what the signature covers (<a href="../../appendices/eas-integration/#what-an-attestation-covers">What an Attestation Covers</a>): the EIP-712 attestation message, including the ABI-encoded <code>data</code>. <br> 2. Verify against <code>data</code> exactly as stored in the attestation; never re-encode it from payload values. <br> 3. Verify the signer's address corresponds to the private key used to create the signature.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>EAS Transaction Reverted</strong></td>
@@ -1194,7 +1245,7 @@ Verification confirms the authenticity and integrity of a signed Location Record
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Data Preparation</strong>: Payloads are correctly structured with all required base fields.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Schema Validation</strong>: A validation step is included to check all payloads against the official JSON Schema before processing.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Schema Encoding</strong>: Values are passed to the EAS schema in the order of its schema string, omitted optional fields take their zero value, and a non-string <code>location</code> is RFC 8785 canonical JSON.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Schema Encoding</strong>: Values are passed to the EAS schema in the order of its schema string, omitted optional fields take their zero value, and a non-string <code>location</code>, and <code>extensions</code>, is JSON (see <a href="#best-practices-for-values">Best practices for values</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Signing</strong>: Records are signed with the correct private key: as EIP-712 typed data off-chain, or by the attester's transaction on-chain.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Attestation Service</strong>: The integration correctly targets EAS, on-chain or off-chain, on the appropriate network.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <strong>Error Handling</strong>: The application gracefully handles potential errors like schema violations, signature failures, and network transaction reversions.</li>
