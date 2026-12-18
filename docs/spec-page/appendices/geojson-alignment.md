@@ -1,8 +1,6 @@
-## GeoJSON Alignment and Interoperability
-
 The Location Protocol is designed for interoperability with established geospatial standards to ensure broad adoption and seamless integration into existing workflows. This document outlines how the protocol aligns with GeoJSON (RFC 7946) and leverages Spatial Reference System (SRS) identifiers like EPSG codes, providing clear guidance for developers working across both conventional and decentralized ecosystems. The protocol encapsulates standard formats, adding a layer of cryptographic verifiability without replacing the underlying data structures that developers already use.
 
-### Standards Mapping
+## Standards Mapping
 
 While the Location Protocol is a container for location information, its fields map logically to concepts within the GeoJSON standard. The primary goal is to carry GeoJSON data as a verifiable payload.
 
@@ -15,7 +13,7 @@ The table below illustrates the direct mapping between Location Protocol's core 
 | `srs`                   | `crs` (deprecated) | Specifies the Spatial Reference System. For GeoJSON, this SHOULD be `http://www.opengis.net/def/crs/OGC/1.3/CRS84` (WGS 84 with longitude/latitude order) to align with RFC 7946. |
 | `composable-fields`     | `properties`       | Optional fields in the Location Protocol payload can be used to store the contents of the GeoJSON `properties` object, preserving all metadata associated with the feature. |
 
-### Migration Guidance: GeoJSON to Location Protocol
+## Migration Guidance: GeoJSON to Location Protocol
 
 Converting an existing GeoJSON `Feature` object into a Location Protocol payload is a straightforward process. This allows developers to wrap standard geospatial data in a verifiable, attestable format.
 
@@ -23,10 +21,10 @@ Converting an existing GeoJSON `Feature` object into a Location Protocol payload
 2. **Initialize Location Protocol Payload**: Create a new Location Protocol payload structure.
 3. **Set `location_type`**: Set the `location_type` field to the type matching the geometry (`"geojson-point"`, `"geojson-line"`, or `"geojson-polygon"`), or to `"geojson"` when converting features of mixed or unknown geometry type.
 4. **Assign Geometry**: Copy the entire `geometry` object from the GeoJSON `Feature` into the `location` field of the protocol payload.
-5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into the `attributes` composable field as a JSON-encoded string in RFC 8785 form (see [Composable Fields](../specification/composable-fields.md)). For structured objects that should remain JSON objects, the `extensions` object is an alternative.
+5. **Assign Properties**: Copy the `properties` object from the GeoJSON `Feature` into the `attributes` composable field as a JSON-encoded string (see [Composable Fields](../specification/composable-fields.md)). For structured objects that should remain JSON objects, the `extensions` object is an alternative.
 6. **Set Spatial Reference System (`srs`)**: Set the `srs` field to `"http://www.opengis.net/def/crs/OGC/1.3/CRS84"`. According to RFC 7946, GeoJSON coordinates are always in the World Geodetic System 1984 (WGS 84), and this URI specifically denotes WGS 84 with longitude, latitude coordinate order.
 
-#### Example Conversion
+### Example Conversion
 
 This example demonstrates the transformation of a GeoJSON `Feature` into a Location Protocol payload.
 
@@ -50,7 +48,7 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -62,7 +60,7 @@ This example demonstrates the transformation of a GeoJSON `Feature` into a Locat
 }
 ```
 
-#### Conversion Flow
+### Conversion Flow
 
 The following diagram illustrates the migration workflow.
 
@@ -78,7 +76,7 @@ graph TD
     H[Set LP 'srs' = 'http://www.opengis.net/def/crs/OGC/1.3/CRS84'] --> G;
 ```
 
-### Interoperability Matrix
+## Interoperability Matrix
 
 The Location Protocol's features are designed to map clearly onto capabilities defined in major geospatial standards.
 
@@ -91,7 +89,7 @@ The Location Protocol's features are designed to map clearly onto capabilities d
 - **GeoJSON**: Fully supports encapsulating `geometry` and `properties` objects. The `crs` member was removed from the GeoJSON spec, but the Location Protocol's `srs` field provides explicit support for coordinate system definition.
 - **EPSG**: Supported via the `srs` field, which identifies the coordinate reference system for any `location_type` that holds coordinates. For GeoJSON location types the `srs` does not change coordinate order; the `location_type` fixes it (see [Axis Order](../specification/location-types.md#axis-order)).
 
-### Compatibility and Best Practices
+## Compatibility and Best Practices
 
 When integrating the Location Protocol with systems that consume GeoJSON, adhere to the following notes to ensure compatibility.
 

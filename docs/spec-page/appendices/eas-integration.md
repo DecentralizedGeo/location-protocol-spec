@@ -1,4 +1,4 @@
-## Appendix: EAS Integration Reference
+# EAS Integration Reference
 
 This guide provides a comprehensive reference for integrating the Location Protocol with the Ethereum Attestation Service (EAS). While the Location Protocol is an implementation-agnostic specification, EAS serves as the reference implementation for creating, managing, and verifying location attestations on EVM-compatible blockchains.
 
@@ -23,7 +23,7 @@ graph TD
     end
 ```
 
-### EAS Setup and Configuration
+## EAS Setup and Configuration
 
 To interact with the Ethereum Attestation Service, developers can use the EAS SDK. It provides the necessary tools to connect to the EAS smart contracts, register schemas, and manage attestations.
 
@@ -57,7 +57,7 @@ const signer = new ethers.Wallet("YOUR_PRIVATE_KEY", provider);
 eas.connect(signer);
 ```
 
-### Schema Registration
+## Schema Registration
 
 An EAS schema defines the structure and data types for an attestation. For the Location Protocol, the reference schema below has one field for each of the four base fields, and can be extended with composable fields for more complex use cases.
 
@@ -72,8 +72,8 @@ const schemaString =
   "string lp_version, string srs, string location_type, string location";
 ```
 
-- `lp_version` is the semantic version string (e.g., `"0.3.0"`), as required by the [data model](../specification/data-model.md).
-- `location` is the payload's `location` value. When the location type's value is an array or an object, writers MUST serialize it as JSON in the canonical form of the JSON Canonicalization Scheme (JCS, [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)). For example, `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"coordinates":[-103.771556,44.967243],"type":"Point"}'` for `geojson-point`. JCS removes all insignificant whitespace, sorts object members by the UTF-16 code units of their names at every level, writes numbers as ECMAScript does (`-74.006`, not `-74.0060`; `1e-7`, not `1e-07`), and escapes only the characters that JSON requires, so the same value produces the same on-chain string in every conforming client. Sorting keys with a general-purpose JSON library is not enough: libraries differ in how they write numbers and in how they order non-ASCII keys. Use an RFC 8785 library, such as `canonicalize` for JavaScript.
+- `lp_version` is the semantic version string (e.g., `"0.3.1"`), as required by the [data model](../specification/data-model.md).
+- `location` is the payload's `location` value. For the location types whose value is an array or an object (the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`), it holds that value as JSON, for example `"[-103.771556,44.967243]"` for `coordinate-decimal+lon-lat`, or `'{"type":"Point","coordinates":[-103.771556,44.967243]}'` for `geojson-point`. See **Values** below.
 
 Composable fields are appended as additional fields with their [defined types](../specification/composable-fields.md). For example, a schema that records an event time, media, structured attributes, and a stamp:
 
@@ -86,15 +86,11 @@ const extendedSchemaString =
 
 A schema field for a base or composable field MUST use the payload field's name and the type listed for it: `uint256` for `event_timestamp`, `string` for every other field. Any other schema field is the application's own, and readers keep it as decoded.
 
-ABI encoding cannot leave a field out, so an attestation gives every field in its schema a value. When a payload omits an optional field that the schema includes, writers MUST encode the field's zero value: `0` for a `uint256`, `""` for a `string`, and `"{}"` for `extensions`, whose value is a JSON object. Writers SHOULD include in their schema only the optional fields they use. Where a field applies but has no value, they SHOULD write an explicit value that their application defines rather than an empty one.
+**Fields with no value.** ABI encoding can't leave a field out, so an attestation has a value for every field in its schema. When a payload leaves out a field that the schema includes, writers MUST write its zero value: `0` for a `uint256`, `""` for a `string`, and `"{}"` for `extensions`.
 
-Readers MUST keep every field they decode, including fields the Location Protocol does not define. A zero value (`""` or `0`) means the field has no value; for rules that apply when a field is provided, such as validating `attributes` against `attributes_schema`, a field with no value counts as not provided.
+**Values.** A payload value that is an array or an object is written to its `string` schema field as JSON, and readers parse it back. That covers `location` for the location types above, and `extensions`; a [custom location type](../specification/location-types.md)'s definition says whether its value is JSON. Every other value is written as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value. Readers decode `data` with the schema string.
 
-A payload value that is an array or an object is written to a `string` schema field as RFC 8785 JSON, as described for `location` above, and readers parse it back. This covers `location` for the array and object location types, and `extensions` when a schema includes it. Readers MUST treat `""` in `extensions` as `{}`.
-
-Writers MUST pass every other value as it appears in the payload: a string unchanged, and an integer as an ABI integer of the same value, converting a whole-number float such as `1732552800.0`. In particular, they MUST NOT trim or normalize a string, and they SHOULD NOT write strings with leading or trailing whitespace in the first place. Strings MUST be valid Unicode, because ABI encoding writes them as UTF-8. An attestation records only the fields its schema includes: a payload field the schema leaves out is not carried or signed.
-
-To rebuild the payload from an attestation, readers decode `data` with the schema string, parse `extensions` as JSON, and parse `location` as JSON when the location type's value is an array or an object: the `coordinate-decimal` types, the `geojson` types and `scaledCoordinates`. For the other registered types, `location` is used as it is. A [custom location type](../specification/location-types.md)'s definition says which applies; a reader that doesn't know a custom location type keeps `location` as the decoded string.
+For how to write, read and store these values, see [Best practices for values](../implementation/workflow.md#best-practices-for-values).
 
 **2. Register the Schema**
 
@@ -133,7 +129,7 @@ After registration, the `schemaUID` can be used to create attestations. You can 
     1. Use its schema string exactly, with the fields in the same order.
     2. Pass the data values in that same order.
 
-### Attestation Creation
+## Attestation Creation
 
 Creating an attestation involves preparing a data payload that matches a registered schema, encoding it, and submitting it to the EAS contract.
 
@@ -143,14 +139,13 @@ The `SchemaEncoder` class is used to encode the structured payload data into a f
 
 ```typescript
 import { SchemaEncoder } from "@ethereum-attestation-service/eas-sdk";
-import canonicalize from "canonicalize"; // RFC 8785 (JCS)
 
 // 1. Define the data payload matching the schema, in the schema string's order
 const locationPayload = [
-  { name: "lp_version", value: "0.3.0", type: "string" },
+  { name: "lp_version", value: "0.3.1", type: "string" },
   { name: "srs", value: "http://www.opengis.net/def/crs/OGC/1.3/CRS84", type: "string" },
   { name: "location_type", value: "coordinate-decimal+lon-lat", type: "string" },
-  { name: "location", value: canonicalize([-103.771556, 44.967243])!, type: "string" },
+  { name: "location", value: JSON.stringify([-103.771556, 44.967243]), type: "string" },
 ];
 
 // 2. Initialize the SchemaEncoder with the schema string
@@ -187,7 +182,7 @@ const newAttestationUID = await tx.wait();
 console.log("New Attestation UID:", newAttestationUID);
 ```
 
-### What an Attestation Covers
+## What an Attestation Covers
 
 An EAS attestation covers the payload's fields as the schema ABI-encodes them in `data`. The Location Protocol defines no other hash or signature over the payload.
 
@@ -196,7 +191,9 @@ An EAS attestation covers the payload's fields as the schema ABI-encodes them in
 
 Either form shows which account made the record. It does not show who controls that account, or that the location claim is true (see [Trust](#trust)).
 
-### Attestation Verification
+Verifying and reading are separate steps. Checking the UID and signature needs only the envelope and `data` as received, or for an on-chain attestation the record read from the contract. Neither needs the schema string, because `data` is signed as opaque bytes. Reading the payload means decoding `data`, which holds only ABI-encoded values, without field names or types. Decoding needs the schema string. Get it from the `SchemaRegistry` on the attestation's chain with `getSchema(schema)`, or keep a copy with the record. A copy is the right one if its UID, computed from the string, the resolver and the revocable flag, equals the attestation's `schema`. On-chain attestations decode the same way: the contract stores the schema UID and `data`.
+
+## Attestation Verification
 
 An on-chain attestation is verified by reading it from the EAS contract with `getAttestation`. Resolver contracts run when an attestation is made or revoked, not when it is verified. An off-chain attestation is verified as described in [Verifying an Off-chain Attestation](#verifying-an-off-chain-attestation).
 
@@ -216,29 +213,50 @@ The returned object contains all properties of the attestation, including the `a
 
 **2. Verifying the Payload**
 
-After fetching the attestation, you can decode the `data` field to verify its contents. This involves ensuring the attestation uses the correct schema, was created by a trusted attester, and that the payload data is valid.
+After fetching the attestation, you can decode the `data` field to verify its contents. This involves ensuring the attestation uses the correct schema, was created by a trusted attester, and that the payload data is valid. Decoding needs the schema string, which the `SchemaRegistry` returns for the attestation's `schema` UID (see [What an Attestation Covers](#what-an-attestation-covers)).
 
 ```typescript
-// Assuming 'attestation' is the object fetched in the previous step
-// and 'schemaEncoder' is initialized with the correct schema string.
+import { SchemaEncoder, SchemaRegistry } from "@ethereum-attestation-service/eas-sdk";
 
+// Assuming 'attestation' is the object fetched in the previous step.
+
+// 1. Get the schema string for the attestation's schema UID
+const schemaRegistry = new SchemaRegistry(SCHEMA_REGISTRY_ADDRESS);
+schemaRegistry.connect(provider);
+const schemaRecord = await schemaRegistry.getSchema({ uid: attestation.schema });
+
+// 2. Initialize the SchemaEncoder with the schema string. For the base
+//    schema, schemaRecord.schema is the string used in step 1:
+//    "string lp_version, string srs, string location_type, string location"
+const schemaEncoder = new SchemaEncoder(schemaRecord.schema);
+
+// 3. Decode the data
 const decodedData = schemaEncoder.decodeData(attestation.data);
 
 console.log("Decoded Data:", decodedData);
 // Further validation logic can be applied to the decoded data.
 ```
 
-### Off-chain Attestations
+## Off-chain Attestations
 
 An off-chain attestation is a Location Protocol record that an attester signs but does not submit to the EAS contract. Whoever holds it can verify it without a blockchain connection or an EAS service. Its signature is an EIP-712 signature over the attestation message (see [What an Attestation Covers](#what-an-attestation-covers)).
 
-#### Structure
+### Structure
 
 An off-chain attestation is [EIP-712](https://eips.ethereum.org/EIPS/eip-712) typed data inside an EAS envelope. EIP-712 defines how `domain`, `primaryType`, `types` and `message` are hashed and signed, so any EIP-712 library can check the signature. EAS adds the rest: the `sig` wrapper, the `signature`, the `uid` and the `signer`.
 
+Checking the EIP-712 signature shows that the attester's key signed this message for this domain. EAS gives the message its meaning:
+
+- a fixed `Attest` type, so every verifier reads the same fields;
+- a `schema` UID that says how to decode `data` (see [What an Attestation Covers](#what-an-attestation-covers));
+- a `uid` that names the attestation, so other attestations can point to it with `refUID`, and the attester can revoke it on the EAS contract named in the domain;
+- the same fields as an on-chain attestation, so a record reads the same either way.
+
+The only cryptographic check is the EIP-712 signature over `domain` and `message`, which includes `data`. `uid` and `signer` are unsigned labels: verifiers recompute the `uid` (check 3 in [Verifying an Off-chain Attestation](#verifying-an-off-chain-attestation)) and recover the signer (check 4), and never trust either as written.
+
 ```text
 {
-  "signer": "0x…",                  // the attester's address: a claim, not signed (see Trust)
+  "signer": "0x…",                  // the attester's address: an unsigned label (see Trust)
   "sig": {
     "domain": {                     // signed: binds the signature to one chain and EAS contract
       "name": "EAS Attestation",
@@ -250,7 +268,7 @@ An off-chain attestation is [EIP-712](https://eips.ethereum.org/EIPS/eip-712) ty
     "types": { "Attest": [ … ] },   // the field list of Attest
     "message": { … },               // signed: the attestation itself
     "signature": { "v": 27, "r": "0x…", "s": "0x…" },  // ECDSA, over the EIP-712 digest
-    "uid": "0x…"                    // a hash of the message, not signed
+    "uid": "0x…"                    // a hash of the message: an unsigned label
   }
 }
 ```
@@ -273,17 +291,17 @@ Only the fields listed in `types` are signed. Verifiers MUST ignore any other fi
 
 `types` MAY also include `EIP712Domain`, but writers SHOULD leave it out, as EAS does: the EAS SDK compares `types` exactly with its own field lists and rejects an envelope that includes it. Verifiers MUST NOT require it, because EIP-712 already fixes the order and types of the domain fields it uses.
 
-#### Integer Fields in JSON
+### Integer Fields in JSON
 
 EIP-712 defines how integers are signed, not how they are written in JSON, and EAS tools write both numbers and strings. This specification therefore sets the following rules:
 
-- Writers SHOULD write `domain.chainId`, `message.time` and `message.expirationTime` as strings of decimal digits, such as `"11155111"`. They MUST NOT write any of them as a JSON number greater than 2<sup>53</sup> − 1, the largest integer that is interoperable under [RFC 8259 §6](https://www.rfc-editor.org/rfc/rfc8259#section-6).
+- Writers SHOULD write `domain.chainId`, `message.time` and `message.expirationTime` as strings of decimal digits, such as `"11155111"`.
 - Writers MUST write `message.version` as a JSON number, such as `2`. It selects the envelope format.
 - Verifiers MUST accept `chainId`, `time` and `expirationTime` as either a JSON number or a string of decimal digits, and MUST convert them to integers before any comparison, hashing or signature check.
 
 Both forms give the same signature and the same UID, because these are computed from the integer value, not from the JSON text.
 
-#### Computing the UID
+### Computing the UID
 
 The `uid` is the Keccak-256 hash of the message fields, packed in this order with Solidity's `abi.encodePacked` rules:
 
@@ -307,14 +325,14 @@ Version 1 envelopes leave out `salt`, and legacy envelopes also leave out `versi
 
 `schema` is hashed as the string is written, so `0xAB…` and `0xab…` give different UIDs. Writers SHOULD write `schema`, `uid` and addresses in lower-case hex. Verifiers MUST hash `schema` exactly as written, and SHOULD compare `uid` case-insensitively. The EAS SDK implements this as [`getOffchainUID`](https://github.com/ethereum-attestation-service/eas-sdk/blob/master/src/offchain/offchain.ts), using `solidityPackedKeccak256` from ethers.
 
-#### Creating an Off-chain Attestation
+### Creating an Off-chain Attestation
 
 1. Encode the Location Payload into `data` with the registered schema, as in [Attestation Creation](#attestation-creation).
 2. Build the `message` with every field in the table under [Structure](#structure). Set `version` to `2`, `time` to the current time, and `salt` to 32 new random bytes.
 3. Sign the EIP-712 typed data with the attester's key, for example with `eth_signTypedData_v4` or the EAS SDK's `signOffchainAttestation` (see the [EAS SDK example](../implementation/examples.md#eas-sdk-javascripttypescript)).
 4. [Compute the `uid`](#computing-the-uid) and write the envelope as JSON, following the [integer rules](#integer-fields-in-json).
 
-#### Verifying an Off-chain Attestation
+### Verifying an Off-chain Attestation
 
 A verifier MUST make the following checks. The EAS SDK's `verifyOffchainAttestationSignature` makes the first four, for the envelope version its `Offchain` instance was built with: version 2 for the instance from `eas.getOffchain()`, so a version 1 envelope needs `new Offchain(config, OffchainAttestationVersion.Version1, eas)`. It throws on a domain mismatch rather than returning `false`, and compares `verifyingContract` exactly, including its case.
 
@@ -322,25 +340,27 @@ A verifier MUST make the following checks. The EAS SDK's `verifyOffchainAttestat
 2. **Domain.** `domain.name` is `"EAS Attestation"`, and `domain.chainId` and `domain.verifyingContract` are the chain and EAS contract the verifier expects. Verifiers MUST compare addresses case-insensitively.
 3. **UID.** The `uid` equals the [UID recomputed](#computing-the-uid) from `message`.
 4. **Signature.** The address recovered from the signature over the EIP-712 digest is the attester's address, which the verifier obtains as [Trust](#trust) requires.
-5. **Payload.** `data` decodes with a schema string whose UID, computed from that string, the resolver and the revocable flag, equals the attestation's `schema`. The payload [rebuilt](#schema-registration) from it validates against the Location Protocol schema.
+5. **Payload.** `data` decodes with the schema string for the attestation's `schema` (see [What an Attestation Covers](#what-an-attestation-covers)), and the payload [rebuilt](#schema-registration) from it validates against the Location Protocol schema.
 
 Depending on the application, a verifier SHOULD also check `expirationTime` against the current time. If it has access to the chain, it SHOULD check whether the attester has revoked the attestation, using the EAS contract's off-chain revocation record for the attester and `uid`.
 
-#### Trust
+### Trust
 
 A valid signature proves which address signed the attestation. It does not prove that the address belongs to anyone in particular, or that the claim is true.
 
-The attester's address MUST come from outside the file: a wallet address the verifier already knows, an allowlist of trusted attesters, or a registry. The `signer` field is only a claim. A tampered file can carry a `signer` and a recomputed `uid` that match its new signature, so a match with the file's own `signer` is not authentication.
+The attester's address MUST come from outside the file: a wallet address the verifier already knows, an allowlist of trusted attesters, or a registry. The `signer` field is only a label. A tampered file can carry a `signer` and a recomputed `uid` that match its new signature, so a match with the file's own `signer` is not authentication. Verification tools that check the signature against the file's own `signer`, such as EAS's online verifier, confirm that the file is internally consistent, not that the signer is one you trust. Such a tool recovers the real signer and recomputes the UID, and rejects a file whose `signer` or `uid` disagrees with them, which is why relabelling `signer` fails. But a file signed by any key, with that key's address as `signer`, passes.
+
+Trust is in a key, not a person. If a trusted key is compromised, attestations it signed still verify, so an allowlist needs a way to remove a key.
 
 The UID identifies content, not authorship. It is computed from `message` alone and includes neither the attester's address nor the `domain`, so the same message signed by another key, or for another chain, has the same UID.
 
 The attester also reports `message.time`. For an independent record of when the attestation existed, the attester can timestamp its `uid` on-chain with the EAS contract.
 
-##### Self-attestations
+#### Self-attestations
 
 Attesters who attest about themselves, such as a person recording where they captured a photo, SHOULD set `recipient` to their own address. Because `recipient` is part of the UID, the UID then commits to the attester: a verifier holding a trusted UID MAY accept the attestation if the signature recovers to `recipient`, without knowing the attester's address in advance. Anyone who re-signs the message with another key must either keep the original `recipient`, which no longer matches the recovered address, or change it, which changes the UID.
 
-#### Example
+### Example
 
 This off-chain attestation was [downloaded](https://docs.attest.org/docs/tutorials/storing-offchain-data#download-the-raw-data) from the EAS explorer. It uses a version 1 envelope and a non-Location Protocol schema, and it shows the integer forms above and an unsigned `nonce` field:
 
@@ -388,7 +408,7 @@ This off-chain attestation was [downloaded](https://docs.attest.org/docs/tutoria
 }
 ```
 
-### Deployment and Best Practices
+## Deployment and Best Practices
 
 When moving to production, consider the following factors to ensure security, efficiency, and reliability.
 

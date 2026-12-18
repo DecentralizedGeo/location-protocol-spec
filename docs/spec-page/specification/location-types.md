@@ -33,7 +33,7 @@ The current implementation uses simple, unversioned string identifiers for `loca
 | `geohash`                   | A Geohash string representing a geographic bounding box.                                                                                             |
 | `wkt`                       | A geometry in the Well-Known Text representation defined in §7 of [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4), such as `POINT (-103.771556 44.967243)` or, with elevation, `POINT Z (-103.771556 44.967243 1250)`. Table 6 of that standard shows each geometry type. Only geometry WKT is a location value; the WKT forms for coordinate reference systems (WKT1, WKT2) are not. WKT follows Cartesian coordinate conventions, X before Y, so longitude or easting comes first (see [Axis Order](#axis-order)). |
 | `address`                   | A standard mailing or street address.                                                                                                                |
-| `scaledCoordinates`         | A point as integers `x` and `y` with an integer `scale` greater than 0. The coordinate values are `x / scale` and `y / scale`: `{"x": -1037715560, "y": 449672430, "scale": 10000000}` is longitude -103.771556, latitude 44.967243. `x` is always longitude or easting (see [Axis Order](#axis-order)). |
+| `scaledCoordinates`         | A point as integers `x` and `y` with an integer `scale` greater than 0. The coordinate values are `x / scale` and `y / scale`: `{"x": -1037715560, "y": 449672430, "scale": 10000000}` is longitude -103.771556, latitude 44.967243. `x` is always longitude or easting (see [Axis Order](#axis-order)). Writers MUST write `x`, `y` and `scale` as JSON integers, with no fraction or exponent (`10000`, not `10000.0`). |
 
 !!! note "Each type follows its format's own standard"
     A location type wraps an existing format, and a `location` value MUST be valid under that format's standard: [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946) for the geojson types, [OGC Simple Features 1.2.1](https://www.ogc.org/standard/sfa/) (OGC 06-103r4) WKT for `wkt`, and the H3 and Geohash encodings for `h3` and `geohash`. This specification does not restate those standards. The schema checks the structure the protocol relies on, such as the shape of GeoJSON `coordinates`, but not every rule of each format, such as closed polygon rings or coordinate ranges. Writers are responsible for producing valid values, and validators MAY check more than the schema does.
@@ -67,7 +67,7 @@ Represents a single geographic point using decimal degrees.
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "coordinate-decimal+lon-lat",
   "location": [-103.771556, 44.967243]
@@ -80,7 +80,7 @@ Represents a single geographic point using decimal degrees, latitude first. This
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/EPSG/0/4326",
   "location_type": "coordinate-decimal+lat-lon",
   "location": [44.967243, -103.771556]
@@ -93,7 +93,7 @@ Represents any supported GeoJSON geometry. The geometry's `type` member (here, `
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson",
   "location": {
@@ -109,7 +109,7 @@ Represents a single geographic point using a GeoJSON Point object.
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-point",
   "location": {
@@ -125,7 +125,7 @@ Represents a linear geographic feature using a GeoJSON LineString object.
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-line",
   "location": {
@@ -144,7 +144,7 @@ Represents a geographic boundary or area using a GeoJSON Polygon object.
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geojson-polygon",
   "location": {
@@ -168,7 +168,7 @@ Represents a hexagonal cell of the H3 grid by its index. The `srs` does not chan
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "h3",
   "location": "8928308280fffff"
@@ -181,7 +181,7 @@ Represents a rectangular cell by its Geohash string. As with `h3`, the `srs` doe
 
 ```json
 {
-  "lp_version": "0.3.0",
+  "lp_version": "0.3.1",
   "srs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
   "location_type": "geohash",
   "location": "9q8yyk8ytpxr"
